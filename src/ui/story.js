@@ -1,0 +1,154 @@
+import { CHAPTERS } from '../scene/config.js';
+
+const clamp = (v) => Math.min(1, Math.max(0, v));
+const seg = (p, a, b) => clamp((p - a) / (b - a));
+
+const STAGES = {
+  hero: 'Concept',
+  survey: 'Survey',
+  planning: 'Planning',
+  liaison: 'Liaisoning',
+  structure: 'Structure',
+  cost: 'Estimation',
+  tender: 'Tender',
+  manage: 'Erection',
+  supervise: 'Envelope',
+  complete: 'Handover',
+};
+
+// Drawing callouts pinned to points in the model while their stage is on screen
+const PINS = [
+  { text: 'Total station', pos: [34, 3, 54], range: [0.085, 0.145] },
+  { text: 'Boundary stake', pos: [50, 1.6, 24], range: [0.105, 0.145] },
+  { text: 'Pitched roof with ridge ventilator', pos: [0, 18.5, 32], range: [0.335, 0.385] },
+  { text: 'Column line E', pos: [22, 5, 32], range: [0.345, 0.385] },
+  { text: 'Steel take-off', pos: [-11, 13.3, 16], range: [0.395, 0.445] },
+  { text: 'Cantilever canopy', pos: [27.5, 5.8, 16], range: [0.405, 0.445] },
+  { text: 'Foundation pedestals', pos: [-22, 1, 16], range: [0.545, 0.59] },
+  { text: 'Tower crane', pos: [45, 36, -10], range: [0.585, 0.63] },
+  { text: 'Mezzanine floor', pos: [-1, 6.4, 16], range: [0.62, 0.655] },
+  { text: 'Insulated roof with skylights', pos: [-10, 13.4, -4], range: [0.785, 0.815] },
+  { text: 'Loading docks', pos: [27.5, 3, 0], range: [0.862, 0.89] },
+];
+
+export function initStory(stage, { section, closing }) {
+  const hero = document.getElementById('hero');
+  const cue = document.getElementById('scrollcue');
+  const hud = document.getElementById('hud');
+  const skip = document.getElementById('skip');
+  const note = section.querySelector('.story__note');
+  const sheet = document.getElementById('hud-sheet');
+  const stageName = document.getElementById('hud-stage');
+  const build = document.getElementById('hud-build');
+  const acts = [...hud.querySelectorAll('.hud__act')];
+
+  const chapters = CHAPTERS.filter((c) => c.service !== undefined).map((c, i) => ({
+    ...c,
+    el: section.querySelector(`[data-chapter="${c.id}"]`),
+    index: i + 1,
+    shown: -1,
+  }));
+
+  const pinLayer = document.getElementById('pins');
+  const pins = PINS.map((pin) => {
+    const el = document.createElement('div');
+    el.className = 'pin';
+    el.innerHTML = `<span>${pin.text}</span>`;
+    pinLayer.append(el);
+    return { ...pin, el, vec: { x: pin.pos[0], y: pin.pos[1], z: pin.pos[2] }, on: false };
+  });
+
+  let target = 0;
+  let current = 0;
+  let introDone = false;
+
+  const measure = () => {
+    const rect = section.getBoundingClientRect();
+    target = clamp(-rect.top / (rect.height - window.innerHeight));
+    if (rect.bottom < 0) target = 1;
+  };
+
+  function drawOverlay(p, project) {
+    const heroOut = seg(p, 0.006, 0.026);
+    if (introDone) {
+      hero.style.opacity = 1 - heroOut;
+      hero.style.transform = `translate3d(0, ${-heroOut * 46}px, 0)`;
+      hero.style.visibility = heroOut >= 1 ? 'hidden' : 'visible';
+      hero.style.pointerEvents = heroOut > 0.5 ? 'none' : 'auto';
+      cue.style.opacity = 1 - seg(p, 0.002, 0.016);
+    }
+
+    let live = null;
+    chapters.forEach((c) => {
+      const [a, b] = c.range;
+      const inT = seg(p, a, a + 0.012);
+      const outT = c.id === 'complete' ? 0 : seg(p, b - 0.012, b);
+      const alpha = Math.round(Math.min(inT, 1 - outT) * 100) / 100;
+      if (alpha > 0) live = c;
+      if (alpha === c.shown) return;
+      c.shown = alpha;
+      c.el.style.opacity = alpha;
+      c.el.style.visibility = alpha > 0 ? 'visible' : 'hidden';
+      c.el.style.transform = `translate3d(0, ${(1 - alpha) * (outT > 0 ? -22 : 26)}px, 0)`;
+    });
+
+    const hudAlpha = seg(p, 0.03, 0.05);
+    hud.style.opacity = hudAlpha;
+    skip.style.opacity = hudAlpha;
+    skip.style.pointerEvents = hudAlpha > 0.5 ? 'auto' : 'none';
+    note.style.opacity = hudAlpha;
+
+    const fills = [seg(p, 0.05, 0.3), seg(p, 0.3, 0.53), seg(p, 0.53, 1)];
+    acts.forEach((a, i) => {
+      a.style.setProperty('--fill', fills[i]);
+      a.classList.toggle('is-on', fills[i] > 0 && (fills[i] < 1 || i === 2));
+    });
+
+    const key = live ? live.id : p < 0.05 ? 'hero' : null;
+    if (key) {
+      sheet.textContent = `0${live ? live.index : 0} / 09`;
+      stageName.textContent = STAGES[key];
+    }
+    build.textContent = `${Math.round(seg(p, 0.53, 0.97) * 100)}%`;
+
+    pins.forEach((pin) => {
+      const [a, b] = pin.range;
+      const alpha = Math.min(seg(p, a, a + 0.008), 1 - seg(p, b - 0.008, b));
+      if (alpha <= 0) {
+        if (pin.on) {
+          pin.on = false;
+          pin.el.style.opacity = 0;
+        }
+        return;
+      }
+      pin.on = true;
+      const s = project(pin.vec);
+      pin.el.style.opacity = s.behind ? 0 : alpha;
+      pin.el.style.transform = `translate3d(${s.x}px, ${s.y}px, 0) translateY(-50%)`;
+    });
+  }
+
+  stage.onFrame((dt) => {
+    measure();
+    const k = 1 - Math.exp(-dt * 7);
+    current += (target - current) * k;
+    if (Math.abs(target - current) < 0.00008) current = target;
+    stage.setProgress(current);
+    drawOverlay(current, stage.project);
+
+    // The closing shot drifts round the finished building as the page scrolls past it
+    const c = closing.getBoundingClientRect();
+    const passed = clamp(1 - c.bottom / (window.innerHeight + c.height));
+    stage.orbit(c.top < window.innerHeight ? (passed - 0.5) * 0.34 : 0);
+  });
+
+  return {
+    introDone() {
+      introDone = true;
+    },
+    jumpTo(p) {
+      measure();
+      current = p;
+    },
+  };
+}

@@ -1,0 +1,32 @@
+{
+  "gallery": [
+    { "id": "site-steel-erection", "src": "img/site-ongoing-steel", "title": "Portal frame erection", "note": "Steel going up on an ongoing warehouse site", "status": "ongoing", "kind": "Site photo" },
+    { "id": "site-tubular-frames", "src": "img/site-tubular-frames", "title": "Tubular steel roof frames", "note": "Full-length frame and purlin run on a warehouse project", "status": "completed", "kind": "Site photo" },
+    { "id": "site-frame-slab", "src": "img/site-frame-slab", "title": "Frame and floor slab", "note": "Warehouse structure with the floor slab cast", "status": "completed", "kind": "Site photo" },
+    { "id": "site-survey", "src": "img/site-survey-portrait", "title": "On site, with the instrument", "note": "Levels and alignment checked under the erected steel", "status": "completed", "kind": "Site photo", "tall": true },
+    { "id": "park-elevation", "src": "img/park-elevation", "title": "Industrial campus, street elevation", "note": "3D visualisation by the studio", "status": "design", "kind": "3D visualisation", "wide": true }
+  ],
+  "projects": [
+    { "id": "barsana-township", "name": "Barsana Township", "type": "township", "location": "Sadau", "status": "ongoing", "areaSqFt": 189000, "costCr": 33.5, "photos": [] },
+    { "id": "rudraksh-warehouse", "name": "Rudraksh Warehouse", "type": "warehouse", "location": "Pragpar-2", "status": "ongoing", "areaSqFt": 360000, "costCr": 32.5, "photos": [] },
+    { "id": "hotel-monarch", "name": "Hotel Monarch", "type": "hotel", "location": "MPSEZ", "status": "ongoing", "areaSqFt": 63000, "costCr": 20, "photos": [] },
+    { "id": "anants-warehouse", "name": "Anant's Warehouse", "type": "warehouse", "location": "Dhrab", "status": "ongoing", "areaSqFt": 150000, "costCr": 18.75, "photos": [] },
+    { "id": "asha-ram-sons", "name": "Asha Ram & Sons Pvt. Ltd.", "type": "warehouse", "location": "Dhrab", "status": "ongoing", "areaSqFt": 67000, "costCr": 8, "photos": ["img/asha-ram-render", "img/park-aerial"], "photoKind": "3D visualisation" },
+    { "id": "md-equipments-gundala", "name": "M D Equipments Pvt. Ltd.", "type": "factory", "location": "Gundala", "status": "ongoing", "areaSqFt": 75000, "costCr": 6.75, "photos": [] },
+    { "id": "durga-crane", "name": "Durga Crane's Warehouse", "type": "warehouse", "location": "Pragpar", "status": "ongoing", "areaSqFt": 25000, "costCr": 2.5, "photos": [] },
+    { "id": "verai-corporate", "name": "Verai Corporate House", "type": "corporate", "location": "Nana Kapaya", "status": "ongoing", "areaSqFt": 12000, "costCr": 2.4, "photos": [] },
+
+    { "id": "us-villa", "name": "U.S. Villa", "type": "township", "location": "Baroi", "status": "completed", "costCr": 22.5, "photos": [] },
+    { "id": "shree-khodiyar", "name": "Shree Khodiyar Warehousing", "type": "warehouse", "location": "Dhrab", "status": "completed", "costCr": 10.25, "photos": [] },
+    { "id": "md-equipments-mpsez", "name": "M.D. Equipments Pvt. Ltd.", "type": "factory", "location": "MPSEZ", "status": "completed", "costCr": 5.5, "photos": [] },
+    { "id": "virgo-overseas", "name": "Virgo Overseas Pvt. Ltd.", "type": "warehouse", "location": "Viraniya", "status": "completed", "costCr": 4.8, "photos": [] },
+    { "id": "oil-field-warehouse", "name": "Oil Field Warehouse & Services Ltd.", "type": "yard", "location": "MPSEZ", "status": "completed", "costCr": 4.5, "photos": [] },
+    { "id": "rt-shipping", "name": "R. T. Shipping Service", "type": "warehouse", "location": "Viraniya", "status": "completed", "costCr": 4.25, "photos": [] },
+    { "id": "holistic-global", "name": "Holistic Global Corporation", "type": "warehouse", "location": "MPSEZ", "status": "completed", "costCr": 4.15, "photos": [] },
+    { "id": "amit-agro", "name": "Amit Agro LLP", "type": "warehouse", "location": "Nana Kapaya", "status": "completed", "costCr": 3.6, "photos": [] },
+    { "id": "ashapura-warehouse", "name": "Ashapura Warehouse & Logistics Pvt. Ltd.", "type": "warehouse", "location": "Zarpara", "status": "completed", "costCr": 3.5, "photos": [] },
+    { "id": "saarthi-lifespace", "name": "Saarthi Lifespace Pvt. Ltd.", "type": "warehouse", "location": "Zarpara", "status": "completed", "costCr": 2.25, "photos": [] },
+    { "id": "divya-corporation", "name": "Divya Corporation", "type": "warehouse", "location": "Nana Kapaya", "status": "completed", "costCr": 1.5, "photos": [] },
+    { "id": "seashore-logistics", "name": "Seashore Logistics", "type": "warehouse", "location": "MPSEZ", "status": "completed", "costCr": 1.25, "photos": [] }
+  ]
+}
