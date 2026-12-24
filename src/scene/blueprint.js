@@ -3,7 +3,8 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { B, COLORS, PLOT, SITE_STATION, STATION_SCALE, TL } from './config.js';
-import { planSegments, wireSegments, frameZ, columnLinesX } from './structure.js';
+import { GRID, LENGTH, P, RIDGE_D } from './plan.js';
+import { planSegments, wireSegments } from './structure.js';
 import { outCubic, seg, smooth, staggered } from './util.js';
 
 const hdrGold = (k) => new THREE.Color(COLORS.gold).multiplyScalar(k);
@@ -76,27 +77,17 @@ function drawPlanNotes(ctx, size) {
     ctx.font = `600 ${2.4 * k}px ${MONO}`;
     ctx.fillText(label, X(x), Z(z) + 0.1 * k);
   };
-  columnLinesX.forEach((x, i) => {
-    bubble(x, -B.outZ - 11, 'ABCDE'[i]);
-    bubble(x, B.outZ + 11, 'ABCDE'[i]);
-  });
-  for (let i = 0; i < B.lines; i++) {
-    bubble(-B.outX - 11, frameZ(i), String(i + 1));
-    bubble(B.outX + 11, frameZ(i), String(i + 1));
-  }
-
-  ctx.font = `500 ${2.1 * k}px ${MONO}`;
-  ctx.fillText(`${(B.halfX * 2).toFixed(1)} m`, X(0), Z(B.outZ + 17.4));
-  ctx.save();
-  ctx.translate(X(-B.outX - 17), Z(0));
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillText(`${B.bays} BAYS @ ${B.bay.toFixed(1)} m`, 0, 0);
-  ctx.restore();
+  const bubble2 = (p, label) => bubble(p.x, p.z, label);
+  GRID.forEach((g, i) => bubble2(P(g, -10, 0), String(i + 1)));
+  [['A', 0], ['C', 12.87], ['E', RIDGE_D], ['H', 46.39]].forEach(([label, d]) => bubble2(P(-10, d, 0), label));
 
   ctx.font = `600 ${2.2 * k}px ${MONO}`;
-  [-22, 0, 22].forEach((d, i) => ctx.fillText(`DOCK ${i + 1}`, X(B.outX + 18), Z(d - 7.6)));
-  ctx.fillText('MEZZANINE', X(-B.halfX / 2), Z(4));
-  ctx.fillText('WAREHOUSE', X(B.halfX / 2), Z(4));
+  const text = (t, g, d) => ctx.fillText(t, X(P(g, d, 0).x), Z(P(g, d, 0).z));
+  text(`${LENGTH.toFixed(2)} m`, LENGTH / 2, -20);
+  text('57.46 m', -16, 28);
+  text('WAREHOUSE', 62, 13);
+  text('MEZZANINE', 100, 45);
+  text('ADMIN G+2', 14, 8);
 }
 
 function drawStamp(ctx, size) {
@@ -187,7 +178,7 @@ export function createBlueprint(tier) {
   const lineScale = tier === 'low' ? 0.85 : 1;
 
   const { positions, heat } = wireSegments();
-  const wire = fatLines(positions, { color: hdrGold(1.05), width: 1 * lineScale });
+  const wire = fatLines(positions, { color: hdrGold(0.7), width: 0.9 * lineScale });
   const fea = fatLines(positions, { colors: heat, width: 1.5 * lineScale, opacity: 0 });
   const wireRoot = new THREE.Group();
   wireRoot.add(wire, fea);

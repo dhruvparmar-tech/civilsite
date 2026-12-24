@@ -57,7 +57,7 @@ function makeTruck(cab, cargo) {
   [-1.1, 1.1].forEach((x) => {
     [5, 1.4, -4.8, -6.1].forEach((z) => parts.push(wheel(x, z)));
   });
-  return merge(parts);
+  return merge(parts).scale(0.65, 0.65, 0.65);
 }
 
 function makeCar(body) {
@@ -71,7 +71,7 @@ function makeCar(body) {
       parts.push(paint(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 10).rotateZ(Math.PI / 2).translate(x, 0.36, z), 0x18191b)),
     );
   });
-  return merge(parts);
+  return merge(parts).scale(0.65, 0.65, 0.65);
 }
 
 function roundTree() {
@@ -380,8 +380,8 @@ export function createSiteworks(tier) {
   // Vehicles
   const vehicleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.28 });
   const parked = [
-    { geo: makeTruck(0x1f7a3b, 0x1f8f45), x: B.outX + 10, z: DOCKS[0], ry: -Math.PI / 2 },
-    { geo: makeTruck(0x2577c9, 0xe7e6e2), x: B.outX + 10, z: DOCKS[2], ry: -Math.PI / 2 },
+    { geo: makeTruck(0x1f7a3b, 0x1f8f45), x: B.outX + 7, z: DOCKS[0], ry: -Math.PI / 2 },
+    { geo: makeTruck(0x2577c9, 0xe7e6e2), x: B.outX + 7, z: DOCKS[2], ry: -Math.PI / 2 },
   ].map((v) => {
     const m = new THREE.Mesh(v.geo, vehicleMat);
     m.position.set(v.x, 0.1, v.z);

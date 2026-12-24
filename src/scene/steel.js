@@ -1,53 +1,42 @@
 import * as THREE from 'three';
-import { B, COLORS, TL } from './config.js';
+import { COLORS, TL } from './config.js';
 import {
-  columnLinesX,
-  frameZ,
-  mezzanineMembers,
-  monitorEave,
-  purlinStations,
-  roofY,
-  wallMembers,
-} from './structure.js';
+  columnsOf, endG, frameG, frameW, GRID, LAST, MEZZ, P, RIDGE_D, roofH, S, startG,
+} from './plan.js';
+import { mezzanineMembers, MONITOR, monitorH, purlinMembers, wallMembers } from './structure.js';
 import {
-  beam,
-  box,
-  iSection,
-  InstanceAnim,
-  instanced,
-  lerp,
-  merge,
-  outBack,
-  outCubic,
-  seg,
-  smooth,
-  staggered,
+  beam, box, iSection, InstanceAnim, instanced, lerp, merge, outBack, outCubic, seg, smooth, staggered,
 } from './util.js';
 
-const CLEAR_Y = B.eave + B.rise + 7;
-const SLING = B.rise + 6;
-const stackZ = (i) => 40 + (B.lines - 1 - i) * 2;
+const N = GRID.length;
+const CLEAR_Y = 20;
+const SLING = 9;
+const stackZ = (i) => 47 + (LAST - i) * 0.5;
 
-// One full-width portal rafter with haunches and the ridge ventilator frame (y measured from the eave)
-function rafterGeometry() {
-  const v = (x, y) => new THREE.Vector3(x, y, 0);
-  const rel = (x) => roofY(x) - B.eave;
+// One portal rafter across the full width, built in place along its grid line
+function rafterGeometry(i) {
+  const w = frameW(i);
+  const at = (d, h) => P(frameG(i, d), d, h);
   const parts = [];
-  const m = B.monitor;
-  const top = monitorEave - B.eave;
+  const cuts = [0, RIDGE_D - 7, RIDGE_D, RIDGE_D + 7, w - 6, w];
+  for (let k = 0; k < cuts.length - 1; k++) {
+    const [a, b] = [cuts[k], cuts[k + 1]];
+    parts.push(beam(at(a, roofH(a)), at(b, roofH(b)), 0.07, 0.7 * S));
+    [0.35, -0.35].forEach((o) => parts.push(beam(at(a, roofH(a) + o), at(b, roofH(b) + o), 0.22, 0.05)));
+  }
+  [[0, 5], [w, w - 5], [RIDGE_D, RIDGE_D - 5], [RIDGE_D, RIDGE_D + 5]].forEach(([a, b]) =>
+    parts.push(beam(at(a, roofH(a) - 1.2), at(b, roofH(b) - 0.4), 0.2, 0.06)),
+  );
   [-1, 1].forEach((s) => {
-    const eave = v(s * B.halfX, 0);
-    const ridge = v(0, B.rise);
-    parts.push(beam(eave, ridge, 0.09, 0.62));
-    [0.32, -0.32].forEach((d) => parts.push(beam(v(eave.x, d), v(0, B.rise + d), 0.36, 0.07)));
-    parts.push(beam(v(s * B.halfX, -1.15), v(s * (B.halfX - 5), rel(B.halfX - 5) - 0.32), 0.34, 0.09));
-    parts.push(beam(v(s * m.half, rel(m.half)), v(s * m.half, top), 0.16));
-    parts.push(beam(v(s * m.half, top), v(0, top + m.rise), 0.14, 0.2));
+    const d = RIDGE_D + s * MONITOR.half;
+    parts.push(beam(at(d, roofH(d)), at(d, monitorH), 0.1));
+    parts.push(beam(at(d, monitorH), at(RIDGE_D, monitorH + MONITOR.cap), 0.09, 0.12));
   });
-  return merge(parts);
+  const g = merge(parts);
+  g.translate(0, 0, -at(0, 0).z); // keep z relative so the frame can be carried
+  return { geometry: g, z: at(0, 0).z };
 }
 
-// Straight members that draw themselves in one after another
 function memberSet(list, material) {
   const mesh = instanced(new THREE.BoxGeometry(1, 1, 1), material, list.length);
   const dummy = new THREE.Object3D();
@@ -64,15 +53,6 @@ function memberSet(list, material) {
   return { mesh, anim };
 }
 
-function carry(i, t) {
-  const s = stackZ(i);
-  const f = frameZ(i);
-  if (t < 0.2) return { y: lerp(1.3, CLEAR_Y, smooth(t / 0.2)), z: s };
-  if (t < 0.6) return { y: CLEAR_Y, z: lerp(s, f, smooth((t - 0.2) / 0.4)) };
-  if (t < 0.8) return { y: lerp(CLEAR_Y, B.eave, smooth((t - 0.6) / 0.2)), z: f };
-  return { y: B.eave, z: f };
-}
-
 export function createSteel(crane) {
   const group = new THREE.Group();
   const steel = new THREE.MeshStandardMaterial({ color: COLORS.steel, metalness: 0.4, roughness: 0.48, emissive: 0x141a20 });
@@ -80,17 +60,17 @@ export function createSteel(crane) {
   const dummy = new THREE.Object3D();
 
   const stations = [];
-  columnLinesX.forEach((x, row) => {
-    for (let i = 0; i < B.lines; i++) stations.push({ x, z: frameZ(i), i, row });
+  GRID.forEach((_, i) => {
+    columnsOf(i).forEach((d) => {
+      const p = P(frameG(i, d), d, 0);
+      stations.push({ x: p.x, z: p.z, h: (roofH(d) - 0.35) * S });
+    });
   });
-  stations.sort((a, b) => a.i - b.i || a.row - b.row);
 
-  // Foundation pedestals
-  const padGeo = box(1.9, 1.9, 1.9, 0, -0.26, 0);
-  const pads = instanced(padGeo, concrete, stations.length);
+  const pads = instanced(box(0.95, 1.1, 0.95, 0, -0.2, 0), concrete, stations.length);
   const padAnim = new InstanceAnim(pads, stations.length, (i, t) => {
     const k = outCubic(staggered(t, i, stations.length, 0.3));
-    dummy.position.set(stations[i].x, lerp(-2.2, 0, k), stations[i].z);
+    dummy.position.set(stations[i].x, lerp(-1.6, 0, k), stations[i].z);
     dummy.scale.setScalar(1);
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
@@ -98,27 +78,25 @@ export function createSteel(crane) {
   });
   group.add(pads);
 
-  // Floor slab, poured along the building
-  const slabClip = new THREE.Plane(new THREE.Vector3(0, 0, -1), -B.halfZ - 2);
-  const slabMat = new THREE.MeshStandardMaterial({
-    color: 0x8d8a82,
-    roughness: 0.72,
-    clippingPlanes: [slabClip],
-    clipShadows: true,
-  });
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(B.halfX * 2 + 1.6, 0.34, B.halfZ * 2 + 1.6), slabMat);
-  slab.position.y = 0.17;
+  // Floor slab in the true shape of the plot, poured along the building
+  const corners = [[0, 0], [endG(0), 0], [endG(frameW(LAST)), frameW(LAST)], [GRID[4], 45.13], [GRID[4], 57.455], [0, 57.455]];
+  const shape = new THREE.Shape(corners.map(([g, d]) => new THREE.Vector2(P(g, d, 0).x, -P(g, d, 0).z)));
+  const slabGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.3, bevelEnabled: false }).rotateX(-Math.PI / 2);
+  const zMax = P(0, 0, 0).z;
+  const slabClip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+  const slab = new THREE.Mesh(
+    slabGeo,
+    new THREE.MeshStandardMaterial({ color: 0x8d8a82, roughness: 0.72, clippingPlanes: [slabClip], clipShadows: true }),
+  );
   slab.receiveShadow = true;
   group.add(slab);
 
-  // Columns, cut to meet the sloping rafters
-  const columnGeo = iSection(1, 0.66, 0.38, 0.06, 0.08);
-  const columns = instanced(columnGeo, steel, stations.length);
+  // Columns, cut to meet the 1:10 rafters
+  const columns = instanced(iSection(1, 0.46, 0.28, 0.05, 0.06), steel, stations.length);
   const columnAnim = new InstanceAnim(columns, stations.length, (i, t) => {
     const k = staggered(t, i, stations.length, 0.22);
-    const h = roofY(stations[i].x) - 0.3 - 0.69;
-    dummy.position.set(stations[i].x, 0.69, stations[i].z);
-    dummy.scale.set(1, Math.max(0.001, outBack(k, 0.9)) * h, 1);
+    dummy.position.set(stations[i].x, 0.3, stations[i].z);
+    dummy.scale.set(1, Math.max(0.001, outBack(k, 0.9)) * (stations[i].h - 0.3), 1);
     if (k <= 0) dummy.scale.setScalar(0);
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
@@ -126,92 +104,79 @@ export function createSteel(crane) {
   });
   group.add(columns);
 
-  // Mezzanine: beams, joists and handrail, then profiled deck laid strip by strip
   const mezz = memberSet(mezzanineMembers(), steel);
   group.add(mezz.mesh);
-  const deckParts = [box(0.98, 0.06, B.halfX, 0, 0, 0)];
-  for (let r = -2; r <= 2; r++) deckParts.push(box(0.05, 0.05, B.halfX, r * 0.2, 0.05, 0));
-  const deckGeo = merge(deckParts).rotateY(Math.PI / 2);
-  const deckMat = new THREE.MeshStandardMaterial({ color: 0xaab0b4, metalness: 0.5, roughness: 0.45 });
-  const deckCount = B.halfZ * 2;
-  const deck = instanced(deckGeo, deckMat, deckCount);
-  const deckAnim = new InstanceAnim(deck, deckCount, (i, t) => {
-    const k = outCubic(staggered(t, i, deckCount, 0.12));
-    dummy.position.set(-B.halfX / 2, B.mezzH + 0.1 + (1 - k) * 2.5, -B.halfZ + i + 0.5);
-    dummy.scale.setScalar(k > 0 ? 1 : 0);
+
+  // Deck and slab strips, 1.5 m at a time
+  const strips = [];
+  MEZZ.forEach((m) => {
+    for (let g = m.g0 + 0.75; g < m.g1; g += 1.5) {
+      const d1 = Math.min(m.d1, g <= GRID[4] ? m.d1 : 45.13 + 0.3125 * (g - GRID[4]), (GRID[LAST] - g) * 9.75);
+      if (d1 - m.d0 > 1 && g >= startG(m.d0)) strips.push({ g, d0: m.d0, d1, h: m.h });
+    }
+  });
+  const deck = instanced(
+    new THREE.BoxGeometry(1, 0.08, 1.46 * S),
+    new THREE.MeshStandardMaterial({ color: 0xaab0b4, metalness: 0.45, roughness: 0.5 }),
+    strips.length,
+  );
+  const deckAnim = new InstanceAnim(deck, strips.length, (i, t) => {
+    const s = strips[i];
+    const k = outCubic(staggered(t, i, strips.length, 0.12));
+    const a = P(s.g, s.d0, s.h);
+    const b = P(s.g, s.d1, s.h);
+    dummy.position.copy(a).add(b).multiplyScalar(0.5);
+    dummy.position.y += (1 - k) * 2;
     dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(Math.abs(a.x - b.x), 1, 1);
+    if (k <= 0) dummy.scale.setScalar(0);
     dummy.updateMatrix();
     deck.setMatrixAt(i, dummy.matrix);
   });
   group.add(deck);
 
-  // Trusses: stacked in front of the building, lifted to their frame line in pairs
-  const trusses = instanced(rafterGeometry(), steel, B.lines);
-  trusses.visible = false;
-  group.add(trusses);
-  const setFrame = (i, y, z, sway = 0) => {
-    dummy.position.set(0, y, z);
-    dummy.scale.setScalar(1);
-    dummy.rotation.set(0, sway, 0);
-    dummy.updateMatrix();
-    trusses.setMatrixAt(i, dummy.matrix);
+  // Rafters: stacked beyond the office end, lifted to their grid lines one by one
+  const frames = GRID.map((_, i) => {
+    const { geometry, z } = rafterGeometry(i);
+    const mesh = new THREE.Mesh(geometry, steel);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.z = z;
+    group.add(mesh);
+    return mesh;
+  });
+  const eaveY = 13.1 * S;
+
+  const carry = (i, t) => {
+    const s = stackZ(i);
+    const f = frames[i].userData.z;
+    const rest = 0.4 - eaveY + 0.8;
+    if (t < 0.2) return { y: lerp(rest, CLEAR_Y - eaveY, smooth(t / 0.2)), z: s };
+    if (t < 0.6) return { y: CLEAR_Y - eaveY, z: lerp(s, f, smooth((t - 0.2) / 0.4)) };
+    if (t < 0.8) return { y: lerp(CLEAR_Y - eaveY, 0, smooth((t - 0.6) / 0.2)), z: f };
+    return { y: 0, z: f };
   };
 
   const crownA = new THREE.Vector3();
   const crownB = new THREE.Vector3();
-  const liftTrusses = (t) => {
-    const n = B.lines;
-    const x = t * n;
-    const active = Math.min(n - 1, Math.floor(x));
+  const liftFrames = (t) => {
+    const x = t * N;
+    const active = Math.min(LAST, Math.floor(x));
     const lt = t >= 1 ? 1 : x - active;
-    for (let i = 0; i < n; i++) {
-      if (i < active) {
-        setFrame(i, B.eave, frameZ(i));
-      } else if (i > active) {
-        setFrame(i, 1.3, stackZ(i));
-      } else {
-        const pose = carry(i, lt);
-        setFrame(i, pose.y, pose.z, Math.sin(lt * 9) * 0.012 * (1 - smooth(seg(lt, [0.55, 0.8]))));
-      }
-    }
-    trusses.instanceMatrix.needsUpdate = true;
-
-    // Hook follows the live lift, then travels back to the stack for the next pair
+    frames.forEach((mesh, i) => {
+      const pose = i < active ? { y: 0, z: mesh.userData.z } : carry(i, i > active ? 0 : lt);
+      mesh.position.set(0, pose.y, pose.z);
+    });
     const pose = carry(active, lt);
-    let hx = 0;
-    let hy = pose.y + SLING;
-    let hz = pose.z;
-    const holding = lt < 0.8;
-    if (!holding) {
-      const r = smooth((lt - 0.8) / 0.2);
-      const next = Math.min(n - 1, active + 1);
-      const nextPose = t >= 1 ? pose : carry(next, 0);
-      hy = lerp(B.eave + SLING, nextPose.y + SLING, r);
-      hz = lerp(pose.z, nextPose.z, r);
-      if (t >= 1) hx = lerp(0, 16, r);
-    }
-    crane.aim(hx, hy, hz);
-    crownA.set(-11, pose.y + B.rise / 2, pose.z);
-    crownB.set(11, pose.y + B.rise / 2, pose.z);
-    crane.slings(holding && t < 1, crownA, crownB);
+    const top = pose.y + eaveY;
+    crane.aim(0, top + SLING, pose.z);
+    crownA.set(-8, top + 1, pose.z);
+    crownB.set(12, top + 1, pose.z);
+    crane.slings(lt < 0.8 && t < 1, crownA, crownB);
   };
 
-  // Purlins run the length of the building; side rails and bracing follow
-  const purlinItems = purlinStations().sort((a, b) => a.y - b.y);
-  const purlinGeo = new THREE.BoxGeometry(0.14, 0.2, B.halfZ * 2);
-  purlinGeo.translate(0, 0, B.halfZ);
-  const purlins = instanced(purlinGeo, steel, purlinItems.length);
-  const purlinAnim = new InstanceAnim(purlins, purlinItems.length, (i, t) => {
-    const k = outCubic(staggered(t, i, purlinItems.length, 0.4));
-    dummy.position.set(purlinItems[i].x, purlinItems[i].y, -B.halfZ);
-    dummy.scale.set(1, 1, Math.max(0.001, k));
-    dummy.rotation.set(0, 0, 0);
-    dummy.updateMatrix();
-    purlins.setMatrixAt(i, dummy.matrix);
-  });
-  group.add(purlins);
+  const purlins = memberSet(purlinMembers(), steel);
   const rails = memberSet(wallMembers(), steel);
-  group.add(rails.mesh);
+  group.add(purlins.mesh, rails.mesh);
 
   return {
     group,
@@ -220,7 +185,7 @@ export function createSteel(crane) {
 
       const slabT = smooth(seg(p, TL.slab));
       slab.visible = slabT > 0;
-      slabClip.constant = lerp(-B.halfZ - 1.6, B.halfZ + 1.6, slabT);
+      slabClip.constant = lerp(-zMax - 1, zMax + 1, slabT);
 
       columnAnim.update(seg(p, TL.columns));
       const mz = seg(p, TL.mezzanine);
@@ -228,18 +193,18 @@ export function createSteel(crane) {
       deckAnim.update(seg(mz, [0.45, 1]));
 
       const tt = seg(p, TL.trusses);
-      trusses.visible = p > TL.columns[0];
-      if (trusses.visible) liftTrusses(tt);
+      const lifting = p > TL.columns[0];
+      frames.forEach((f) => (f.visible = lifting));
+      if (lifting) liftFrames(tt);
       else crane.aim(0, 16, 46);
 
       if (tt >= 1) {
-        // Time-lapse slew while the crew sheets the roof
         const k = seg(p, [TL.trusses[1], TL.craneDown[0]]);
-        crane.aim(16 - k * 18, B.eave + SLING, frameZ(B.lines - 1) + k * 34);
+        crane.aim(16 - k * 18, eaveY + SLING, -30 + k * 55);
         crane.slings(false);
       }
 
-      purlinAnim.update(seg(p, TL.purlins));
+      purlins.anim.update(seg(p, TL.purlins));
       rails.anim.update(seg(p, [TL.purlins[0] + 0.01, TL.purlins[1] + 0.02]));
     },
   };

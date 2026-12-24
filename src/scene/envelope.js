@@ -1,36 +1,10 @@
 import * as THREE from 'three';
-import { B, COLORS, DOCKS, TL } from './config.js';
-import { insideDock, monitorEave, roofY } from './structure.js';
+import { COLORS, TL } from './config.js';
 import {
-  beam,
-  box,
-  InstanceAnim,
-  instanced,
-  merge,
-  outCubic,
-  random,
-  seg,
-  smooth,
-  staggered,
-} from './util.js';
-
-const EAVE_X = B.halfX + 0.5;
-const INNER_X = B.monitor.half + 0.15;
-const SLOPE = Math.atan(B.rise / B.halfX);
-const SLOPE_LEN = (EAVE_X - INNER_X) / Math.cos(SLOPE);
-const MID_X = (EAVE_X + INNER_X) / 2;
-
-// A 1 m wide ribbed strip running up the +X roof slope
-function sheetGeometry() {
-  const parts = [box(SLOPE_LEN, 0.05, 1.0, 0, 0, 0)];
-  [-0.33, 0, 0.33].forEach((z) => parts.push(box(SLOPE_LEN, 0.07, 0.06, 0, 0.05, z)));
-  return merge(parts).rotateZ(-SLOPE).translate(MID_X, roofY(MID_X) + 0.58, 0);
-}
-
-// Silver insulation seen from inside, with a joint line between rolls
-function linerGeometry() {
-  return box(SLOPE_LEN, 0.02, 0.94, 0, 0, 0).rotateZ(-SLOPE).translate(MID_X, roofY(MID_X) + 0.53, 0);
-}
+  DOOR_FRONT, DOOR_GABLE, DOOR_REAR, endG, farD, GRID, LENGTH, OUTLINE, P, RIDGE_D, roofH, S, startG,
+} from './plan.js';
+import { MONITOR, monitorH } from './structure.js';
+import { box, InstanceAnim, instanced, merge, outCubic, random, seg, smooth, staggered } from './util.js';
 
 function blockTexture() {
   const c = document.createElement('canvas');
@@ -70,90 +44,30 @@ export function logoShapes() {
   return shapes;
 }
 
+// A flat panel lying across the roof between two distances at one position along the length
+function roofPanel(dummy, g, d0, d1, lift, width) {
+  const a = P(g, d0, roofH(d0) + lift);
+  const b = P(g, d1, roofH(d1) + lift);
+  dummy.position.copy(a).add(b).multiplyScalar(0.5);
+  dummy.rotation.set(0, 0, Math.atan2(b.y - a.y, b.x - a.x));
+  dummy.scale.set(a.distanceTo(b), 1, width * S);
+}
+
 export function createEnvelope(renderer, tier) {
   const group = new THREE.Group();
   const dummy = new THREE.Object3D();
   const rand = random(11);
-  const { halfX: X, halfZ: Z, eave, wallH } = B;
+  const unit = new THREE.BoxGeometry(1, 1, 1);
+  const std = (color, roughness = 0.55, metalness = 0.2, extra = {}) =>
+    new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 
-  // Roof sheets and their insulation, laid strip by strip on both slopes
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.42 });
-  const linerMat = new THREE.MeshStandardMaterial({
-    color: 0xc2ccd6,
-    metalness: 0.35,
-    roughness: 0.5,
-    emissive: 0x41464d,
-  });
-  const count = Z * 2;
-  const sheetItems = [];
-  [0, Math.PI].forEach((rot, side) => {
-    for (let k = 0; k < count; k++) {
-      sheetItems.push({ rot, side, k, z: -Z + k + 0.5, order: k + side * 10, tint: 0.93 + rand() * 0.12 });
-    }
-  });
-  sheetItems.sort((a, b) => a.order - b.order);
-  const sheets = instanced(sheetGeometry(), roofMat, sheetItems.length);
-  const liners = instanced(linerGeometry(), linerMat, sheetItems.length, { cast: false });
-  const roofColor = new THREE.Color(COLORS.roof);
-  const tinted = new THREE.Color();
-  sheetItems.forEach((s, i) => sheets.setColorAt(i, tinted.copy(roofColor).multiplyScalar(s.tint)));
-  const sheetProgress = (t, i) => outCubic(staggered(t, i, sheetItems.length, 0.1));
-  const placeSheet = (mesh, i, t) => {
-    const k = sheetProgress(t, i);
-    dummy.position.set(0, (1 - k) * 6, sheetItems[i].z);
-    dummy.rotation.set(0, sheetItems[i].rot, 0);
-    dummy.scale.set(1, 1, 1);
-    if (k <= 0) dummy.scale.setScalar(0);
-    dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix);
-  };
-  const sheetAnim = new InstanceAnim(sheets, sheetItems.length, (i, t) => placeSheet(sheets, i, t));
-  const linerAnim = new InstanceAnim(liners, sheetItems.length, (i, t) => placeSheet(liners, i, t));
-  group.add(sheets, liners);
-
-  // Skylights: a pair of translucent panels on each slope in every bay
-  const lights = [];
-  sheetItems.forEach((s, i) => {
-    const inBay = s.k % B.bay;
-    if (inBay === 3 || inBay === 4) lights.push({ ...s, i });
-  });
-  const lightShape = (y) => box(4.2, 0.03, 0.94, 0, 0, 0).rotateZ(-SLOPE).translate(12, roofY(12) + y, 0);
-  const skyMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.3, 1.32), toneMapped: false });
-  const roofLightMat = new THREE.MeshStandardMaterial({ color: 0xdfe9ee, roughness: 0.25, emissive: 0x2a3033 });
-  const lightAnims = [
-    [lightShape(0.5), skyMat],
-    [lightShape(0.69), roofLightMat],
-  ].map(([geo, mat]) => {
-    const mesh = instanced(geo, mat, lights.length, { cast: false, receive: false });
-    group.add(mesh);
-    return new InstanceAnim(mesh, lights.length, (n, t) => {
-      const l = lights[n];
-      const k = sheetProgress(t, l.i);
-      dummy.position.set(0, (1 - k) * 6, l.z);
-      dummy.rotation.set(0, l.rot, 0);
-      dummy.scale.setScalar(k > 0 ? 1 : 0);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(n, dummy.matrix);
-    });
-  });
-
-  // Walls in 1 m strips: block work at the base (left open at the docks), ribbed sheet above
-  const strips = [];
-  for (let k = 0; k < Z * 2; k++) strips.push({ x: X, z: -Z + k + 0.5, ry: Math.PI / 2 });
-  for (let k = X * 2 - 1; k >= 0; k--) strips.push({ x: -X + k + 0.5, z: Z, ry: 0 });
-  for (let k = Z * 2 - 1; k >= 0; k--) strips.push({ x: -X, z: -Z + k + 0.5, ry: -Math.PI / 2 });
-  for (let k = 0; k < X * 2; k++) strips.push({ x: -X + k + 0.5, z: -Z, ry: Math.PI });
-  const base = strips.filter((p) => !insideDock(p.x, p.z));
-
-  const wallSet = (geo, mat, list, lift) => {
-    const mesh = instanced(geo, mat, list.length);
+  // Instances that rise or drop into place one after another
+  const set = (list, material, place, window = 0.12, cast = true) => {
+    const mesh = instanced(unit, material, list.length, { cast });
     group.add(mesh);
     const anim = new InstanceAnim(mesh, list.length, (i, t) => {
-      const p = list[i];
-      const k = outCubic(staggered(t, i, list.length, 0.16));
-      dummy.position.set(p.x, lift, p.z);
-      dummy.rotation.set(0, p.ry, 0);
-      dummy.scale.set(1, Math.max(0.001, k), 1);
+      const k = outCubic(staggered(t, i, list.length, window));
+      place(list[i], k);
       if (k <= 0) dummy.scale.setScalar(0);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -161,114 +75,181 @@ export function createEnvelope(renderer, tier) {
     return { mesh, anim };
   };
 
-  const blockMat = new THREE.MeshStandardMaterial({ map: blockTexture(), roughness: 0.92 });
-  const blocks = wallSet(new THREE.BoxGeometry(1.0, wallH, 0.34).translate(0, wallH / 2, 0), blockMat, base, 0);
-  const cladH = eave - wallH;
-  const clad = [box(1.0, cladH, 0.1, 0, cladH / 2, 0.22, COLORS.cladding)];
-  [-0.33, 0, 0.33].forEach((x) => clad.push(box(0.09, cladH, 0.06, x, cladH / 2, 0.29, 0xc4c6c3)));
-  clad.push(box(1.02, 0.3, 0.16, 0, cladH - 0.15, 0.26, 0x4a5258));
-  clad.push(box(1.02, 0.14, 0.18, 0, 0.07, 0.26, 0x4a5258));
-  const cladMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 });
-  const cladding = wallSet(merge(clad), cladMat, strips, wallH);
-
-  // High-level daylight strip, lit from inside at dusk
-  const glowGeo = box(0.96, 0.8, 0.05, 0, eave - 1.5, 0.34);
-  const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.6, 0.7), transparent: true, opacity: 0, toneMapped: false });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x9fb4bd, metalness: 0.4, roughness: 0.2 });
-  const glow = instanced(glowGeo, glowMat, strips.length, { cast: false, receive: false });
-  const glass = instanced(box(0.96, 0.8, 0.04, 0, eave - 1.5, 0.31), glassMat, strips.length, { cast: false });
-  strips.forEach((p, i) => {
-    dummy.position.set(p.x, 0, p.z);
-    dummy.rotation.set(0, p.ry, 0);
-    dummy.scale.setScalar(1);
-    dummy.updateMatrix();
-    glow.setMatrixAt(i, dummy.matrix);
-    glass.setMatrixAt(i, dummy.matrix);
+  // Roof sheets and insulation in 1 m strips on both slopes
+  const sheets = [];
+  for (let g = 0.5; g < LENGTH; g += 1) {
+    const slant = (LENGTH - g) * 9.75;
+    const near = [-0.5, Math.min(RIDGE_D - MONITOR.half, slant)];
+    const from = g < GRID[4] ? 57.9 : farD(g) + 0.4;
+    const far = [RIDGE_D + MONITOR.half, Math.min(from, slant)];
+    [near, far].forEach(([d0, d1], side) => {
+      if (d1 - d0 > 0.3) sheets.push({ g, d0, d1, side, order: g + side * 14, tint: 0.95 + rand() * 0.08 });
+    });
+  }
+  sheets.sort((a, b) => a.order - b.order);
+  const sheetSet = set(sheets, std(0xffffff, 0.45, 0.4), (s, k) => {
+    roofPanel(dummy, s.g, s.d0, s.d1, 0.78 + (1 - k) * 8, 1.02);
+    dummy.scale.y = 0.05;
   });
-  group.add(glow, glass);
+  const ribSet = set(sheets, std(0xc3ccd4, 0.45, 0.4), (s, k) => {
+    roofPanel(dummy, s.g, s.d0, s.d1, 0.86 + (1 - k) * 8, 0.12);
+    dummy.scale.y = 0.05;
+  }, 0.12, false);
+  const liner = set(sheets, std(0xc2ccd6, 0.5, 0.35, { emissive: 0x41464d }), (s, k) => {
+    roofPanel(dummy, s.g, s.d0, s.d1, 0.68 + (1 - k) * 8, 0.94);
+    dummy.scale.y = 0.02;
+  }, 0.12, false);
+  const roofColor = new THREE.Color(COLORS.roof);
+  const tinted = new THREE.Color();
+  sheets.forEach((s, i) => sheetSet.mesh.setColorAt(i, tinted.copy(roofColor).multiplyScalar(s.tint)));
 
-  // Gable sheets, gutters and barge flashing
-  const fascia = new THREE.Group();
-  const gableMat = new THREE.MeshStandardMaterial({ color: COLORS.cladding, roughness: 0.55, metalness: 0.2 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0x4a5258, roughness: 0.5, metalness: 0.4 });
-  const gables = [];
-  const trims = [];
-  [-1, 1].forEach((side) => {
-    const s = new THREE.Shape();
-    s.moveTo(-X, eave);
-    s.lineTo(X, eave);
-    s.lineTo(0, eave + B.rise + 0.5);
-    s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false });
-    g.translate(0, 0, side > 0 ? Z + 0.18 : -Z - 0.3);
-    gables.push(g);
-    const z = side * (Z + 0.3);
-    [-1, 1].forEach((h) =>
-      trims.push(beam(new THREE.Vector3(h * EAVE_X, roofY(EAVE_X) + 0.55, z), new THREE.Vector3(h * INNER_X, roofY(INNER_X) + 0.55, z), 0.25, 0.45)),
-    );
+  // Polycarbonate skylights, one per bay in each row of the roof sheet plan
+  const lights = [];
+  GRID.slice(0, -1).forEach((a, i) => {
+    const g = (a + GRID[i + 1]) / 2;
+    [-19.6, -9.3, 9.3, 19.6, 29, 39].forEach((off) => {
+      const d = RIDGE_D + off;
+      const limit = Math.min(g < GRID[4] ? 57.4 : farD(g), (LENGTH - g) * 9.75);
+      if (d + 2 < limit) lights.push({ g, d });
+    });
   });
-  [-1, 1].forEach((h) => trims.push(box(0.35, 0.35, Z * 2 + 0.8, h * (X + 0.55), eave + 0.35, 0)));
-  const gableMesh = new THREE.Mesh(merge(gables), gableMat);
-  const trimMesh = new THREE.Mesh(merge(trims), trimMat);
-  gableMesh.castShadow = gableMesh.receiveShadow = trimMesh.castShadow = true;
-  fascia.add(gableMesh, trimMesh);
-  group.add(fascia);
+  const skyIn = set(lights, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.3, 1.32), toneMapped: false }), (l, k) => {
+    roofPanel(dummy, l.g, l.d - 1.6, l.d + 1.6, 0.65 + (1 - k) * 8, 1.1);
+    dummy.scale.y = 0.02;
+  }, 0.1, false);
+  const skyOut = set(lights, std(0xbfd3dc, 0.2, 0.3), (l, k) => {
+    roofPanel(dummy, l.g, l.d - 1.6, l.d + 1.6, 0.92 + (1 - k) * 8, 1.1);
+    dummy.scale.y = 0.02;
+  }, 0.1, false);
 
-  // Ridge ventilator roof, closing from one end to the other
-  const m = B.monitor;
-  const capSlope = Math.atan(m.rise / m.half);
-  const capLen = (m.half + 0.5) / Math.cos(capSlope);
-  const capParts = [-1, 1].map((h) =>
-    box(capLen, 0.09, Z * 2, 0, 0, Z)
-      .rotateZ(-h * capSlope)
-      .translate((h * (m.half + 0.5)) / 2, monitorEave + m.rise / 2 + 0.12, 0),
-  );
-  const capMat = new THREE.MeshStandardMaterial({ color: COLORS.roof, metalness: 0.55, roughness: 0.42 });
-  const cap = new THREE.Mesh(merge(capParts), capMat);
-  cap.position.z = -Z;
-  cap.castShadow = true;
+  // Walls in 2 m strips following the outline; heights follow the roof, so gables come free
+  const strips = [];
+  OUTLINE.forEach(([g0, d0], e) => {
+    const [g1, d1] = OUTLINE[(e + 1) % OUTLINE.length];
+    const a = P(g0, d0, 0);
+    const b = P(g1, d1, 0);
+    const n = Math.max(1, Math.round(a.distanceTo(b) / (2 * S)));
+    const w = a.distanceTo(b) / n;
+    const nx = -(b.z - a.z) / a.distanceTo(b);
+    const nz = (b.x - a.x) / a.distanceTo(b);
+    const out = a.clone().add(b).multiplyScalar(0.5);
+    const flip = out.x * nx + out.z * nz > 0 || e === 2 ? 1 : -1;
+    const sign = e === 0 || e === 5 || e === 1 ? (e === 0 ? Math.sign(nx) || 1 : e === 1 ? -Math.sign(nz) || 1 : Math.sign(nz) || 1) : flip;
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n;
+      const p = a.clone().lerp(b, t);
+      const g = g0 + (g1 - g0) * t;
+      const d = d0 + (d1 - d0) * t;
+      const door =
+        (e === 0 && DOOR_FRONT.some((q) => Math.abs(q - g) < 2.4)) ||
+        (e === 5 && DOOR_GABLE.some((q) => Math.abs(q - d) < 2.4)) ||
+        (e === 2 && DOOR_REAR.some((q) => Math.abs(q - g) < 2.4));
+      strips.push({ x: p.x, z: p.z, w, g, d, e, door, top: roofH(d) + 0.6, nx: nx * sign, nz: nz * sign });
+    }
+  });
+
+  const band = (material, list, lo, hi, off, thick, window = 0.14) =>
+    set(list, material, (s, k) => {
+      const y1 = (typeof hi === 'function' ? hi(s) : hi) * S;
+      const h = y1 - lo * S;
+      dummy.position.set(s.x + s.nx * off, lo * S + (h * k) / 2, s.z + s.nz * off);
+      dummy.rotation.set(0, Math.atan2(s.nx, s.nz), 0);
+      dummy.scale.set(s.w * 1.02, Math.max(0.001, h * k), thick);
+    }, window);
+
+  const blockTex = blockTexture();
+  blockTex.repeat.set(0.5, 1);
+  const blocks = band(std(0xf2f0ea, 0.9, 0, { map: blockTex }), strips.filter((s) => !s.door), 0, 3.5, 0, 0.24);
+  const white = std(0xe4e5e2, 0.5, 0.2);
+  const dark = std(0x687482, 0.5, 0.35);
+  const mid = band(white, strips.filter((s) => !s.door), 3.5, 9.1, 0.12, 0.1);
+  const over = band(white, strips.filter((s) => s.door), 4.5, 9.1, 0.12, 0.1);
+  const louvres = [9.25, 9.6, 9.95].map((h) => band(std(0xf4f5f3, 0.4, 0.2), strips, h - 0.1, h + 0.1, 0.22, 0.14));
+  const upper = band(dark, strips, 10.1, (s) => s.top, 0.14, 0.1);
+  const ribs = band(std(0x596472, 0.5, 0.35), strips, 10.1, (s) => s.top, 0.2, 0.03);
+  ribs.mesh.geometry = box(0.1, 1, 1);
+  const shutters = band(std(0x4d5156, 0.55, 0.4, { emissive: new THREE.Color(1.5, 0.95, 0.42), emissiveIntensity: 0 }),
+    strips.filter((s) => s.door), 0, 4.5, -0.03, 0.08);
+  const wallSets = [blocks, mid, over, shutters, ...louvres, upper, ribs];
+
+  // Everything that goes on last: trim, ridge ventilator, canopies, office front
+  const trim = std(0x5a646f, 0.5, 0.4);
+  const block = (parent, mat, g0, g1, d0, d1, h0, h1) => {
+    const a = P(g0, d0, h0);
+    const b = P(g1, d1, h1);
+    const m = new THREE.Mesh(box(Math.abs(b.x - a.x), Math.abs(b.y - a.y), Math.abs(b.z - a.z)), mat);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  // Ridge ventilator, closing from the office end to the far end
+  const cap = new THREE.Group();
+  const capMat = std(0xe9edf0, 0.4, 0.35);
+  const z0 = P(2, RIDGE_D, 0).z;
+  cap.position.z = z0;
+  const run = [2, endG(RIDGE_D) - 3];
+  block(cap, capMat, run[0], run[1], RIDGE_D - 2.3, RIDGE_D + 2.3, monitorH + 0.05, monitorH + MONITOR.cap);
+  block(cap, capMat, run[0], run[1], RIDGE_D - 1.5, RIDGE_D + 1.5, monitorH + MONITOR.cap, monitorH + MONITOR.cap + 0.3);
+  [-1.75, 1.75].forEach((o) => block(cap, trim, run[0], run[1], RIDGE_D + o - 0.06, RIDGE_D + o + 0.06, roofH(RIDGE_D + o) + 0.8, roofH(RIDGE_D + o) + 1.15));
+  cap.children.forEach((m) => (m.position.z -= z0));
   group.add(cap);
 
-  // Loading dock shutters
-  const shutterGeos = [];
-  DOCKS.forEach((d) => {
-    for (let r = 0; r < 9; r++) shutterGeos.push(box(0.12, wallH / 9 - 0.05, 10, X - 0.2, ((r + 0.5) * wallH) / 9, d));
-  });
-  const shutterMat = new THREE.MeshStandardMaterial({
-    color: 0x4b5259,
-    roughness: 0.55,
-    metalness: 0.4,
-    emissive: new THREE.Color(1.5, 0.95, 0.42),
-    emissiveIntensity: 0,
-  });
-  const shutters = new THREE.Mesh(merge(shutterGeos), shutterMat);
-  group.add(shutters);
-
-  // Canopy sheeting over the steel cantilevers
-  const tilt = Math.atan(0.06);
-  const side = box(B.canopyOut + 0.2, 0.09, Z * 2 + 0.4, 0, 0, 0)
-    .rotateZ(tilt)
-    .translate(X + B.canopyOut / 2 + 0.2, B.canopyY + 0.45 + B.canopyOut * 0.03, 0);
-  const front = box(X + 0.4, 0.09, 4.2, 0, 0, 0).rotateX(-0.07).translate(X / 2, 8.72, Z + 2.2);
-  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x929ca4, metalness: 0.55, roughness: 0.42 });
-  const canopies = new THREE.Mesh(merge([side, front]), canopyMat);
-  canopies.castShadow = canopies.receiveShadow = true;
+  const canopies = new THREE.Group();
+  const canopyMat = std(0x76818d, 0.45, 0.45);
+  block(canopies, canopyMat, GRID[4], LENGTH, -3.2, 0.1, 5.5, 5.75);
+  block(canopies, canopyMat, -3.2, 0.1, 12.9, 53.1, 5.5, 5.75);
+  block(canopies, canopyMat, -2.6, 0.1, -0.2, 12.9, 8.1, 8.4);
   group.add(canopies);
 
-  // Studio mark mounted on the front gable, lit at dusk
-  const logoMat = new THREE.MeshStandardMaterial({
-    color: COLORS.gold,
-    metalness: 0.7,
-    roughness: 0.34,
-    emissive: new THREE.Color(1.0, 0.62, 0.08),
-    emissiveIntensity: 0,
+  const fascia = new THREE.Group();
+  // Gutters along both eaves
+  block(fascia, trim, 0, LENGTH, -0.75, -0.2, 13.35, 13.95);
+  const gutter = (g0, d0, g1, d1) => {
+    const a = P(g0, d0, roofH(d0) + 0.55);
+    const b = P(g1, d1, roofH(d1) + 0.55);
+    const m = new THREE.Mesh(box(0.3, 0.3, a.distanceTo(b)), trim);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.lookAt(b);
+    fascia.add(m);
+  };
+  OUTLINE.forEach(([g, d], i) => {
+    if (i) gutter(g, d, ...OUTLINE[(i + 1) % OUTLINE.length]);
   });
+  gutter(0, RIDGE_D, 0, 0);
+
+  // Office front: brick piers with tall glazing on the road side of the admin block
+  const brick = std(0x9a6e55, 0.85, 0);
+  const glass = std(0x2c4252, 0.12, 0.7, { emissive: new THREE.Color(1.6, 1.0, 0.45), emissiveIntensity: 0 });
+  block(fascia, brick, 3, 27, -0.9, 0, 0, 9.6);
+  for (let i = 0; i < 6; i++) {
+    const g = 5 + i * 3.6;
+    block(fascia, glass, g, g + 2.2, -1.02, -0.9, 0.9, 4);
+    block(fascia, glass, g, g + 2.2, -1.02, -0.9, 4.7, 9);
+  }
+  block(fascia, dark, 1.4, 28.8, -2.2, 0.1, 9.6, 10.05);
+  block(fascia, dark, 0.2, 3, -0.8, 0.1, 0, 9.6);
+  // Entrance annex at the corner
+  block(fascia, white, -4, 1, -0.6, 8, 0, 4.6);
+  block(fascia, dark, -4.8, 1, -1.2, 8.5, 4.6, 5);
+  block(fascia, glass, -4.1, -4, 1.5, 4, 0, 3);
+  block(fascia, glass, -4.1, -4, 5.2, 6.4, 1.4, 3);
+  // Dock bumpers with the yellow end markers
+  const yellow = std(0xf0ae1a, 0.6, 0.1);
+  DOOR_FRONT.forEach((g) => {
+    [-3.1, 2.5].forEach((o) => block(fascia, yellow, g + o, g + o + 0.6, -0.9, -0.1, 0, 1.2));
+  });
+  group.add(fascia);
+
+  // Studio mark on the office-end gable, lit at dusk
+  const logoMat = std(COLORS.gold, 0.34, 0.7, { emissive: new THREE.Color(1.0, 0.62, 0.08), emissiveIntensity: 0 });
   const logoGeo = merge(
     logoShapes().map((s) => new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false, curveSegments: 1 })),
   );
   const logo = new THREE.Mesh(logoGeo, logoMat);
-  logo.scale.set(3.4, 3.4, 1.6);
-  logo.position.set(0, eave + 1.9, Z + 0.34);
+  logo.scale.set(2.6, 2.6, 1.4);
+  logo.position.copy(P(-0.5, RIDGE_D, 12.7));
   group.add(logo);
 
   const anchors = { logo: logo.position.clone() };
@@ -278,32 +259,31 @@ export function createEnvelope(renderer, tier) {
     anchors,
     update(p) {
       const rt = seg(p, TL.roof);
-      sheetAnim.update(rt);
-      linerAnim.update(rt);
-      lightAnims.forEach((a) => a.update(rt));
+      [sheetSet, ribSet, liner, skyIn, skyOut].forEach((q) => q.anim.update(rt));
 
       const ct = smooth(seg(p, [TL.roof[0] + 0.02, TL.roof[1] + 0.008]));
       cap.visible = ct > 0;
       cap.scale.z = Math.max(0.001, ct);
 
       const wt = seg(p, TL.walls);
-      blocks.anim.update(seg(wt, [0, 0.6]));
-      cladding.anim.update(seg(wt, [0.3, 1]));
-      glass.visible = glow.visible = wt >= 1;
+      blocks.anim.update(seg(wt, [0, 0.55]));
+      [mid, over, shutters].forEach((q) => q.anim.update(seg(wt, [0.25, 0.75])));
+      [...louvres, upper, ribs].forEach((q) => q.anim.update(seg(wt, [0.5, 1])));
+      wallSets.forEach((q) => (q.mesh.visible = wt > 0));
 
       const f = outCubic(seg(p, TL.fascia));
-      fascia.visible = f > 0.5;
+      fascia.visible = f > 0;
+      fascia.scale.y = Math.max(0.001, f);
       logo.visible = f > 0.95;
-      shutters.visible = wt > 0.7;
 
       const c = outCubic(seg(p, TL.canopy));
       canopies.visible = c > 0;
-      canopies.scale.z = Math.max(0.001, c);
+      canopies.scale.y = 1;
+      canopies.position.y = (1 - c) * 6;
 
       const dusk = smooth(seg(p, [TL.dusk[0] + 0.02, TL.dusk[1]]));
-      glowMat.opacity = dusk;
-      glow.visible = glow.visible && dusk > 0;
-      shutterMat.emissiveIntensity = dusk * 0.9;
+      shutters.mesh.material.emissiveIntensity = dusk * 0.7;
+      glass.emissiveIntensity = dusk * 1.1;
       logoMat.emissiveIntensity = dusk * 2.4;
     },
   };

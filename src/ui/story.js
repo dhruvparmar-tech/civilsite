@@ -20,15 +20,15 @@ const STAGES = {
 const PINS = [
   { text: 'Total station', pos: [34, 3, 54], range: [0.085, 0.145] },
   { text: 'Boundary stake', pos: [50, 1.6, 24], range: [0.105, 0.145] },
-  { text: 'Pitched roof with ridge ventilator', pos: [0, 18.5, 32], range: [0.335, 0.385] },
-  { text: 'Column line E', pos: [22, 5, 32], range: [0.345, 0.385] },
-  { text: 'Steel take-off', pos: [-11, 13.3, 16], range: [0.395, 0.445] },
-  { text: 'Cantilever canopy', pos: [27.5, 5.8, 16], range: [0.405, 0.445] },
-  { text: 'Foundation pedestals', pos: [-22, 1, 16], range: [0.545, 0.59] },
+  { text: 'Ridge ventilator · 148 m run', pos: [8.5, 10.6, 40], range: [0.335, 0.385] },
+  { text: 'Grid A · road side', pos: [24.3, 4, 30], range: [0.345, 0.385] },
+  { text: 'Steel take-off', pos: [8.5, 9.4, 14], range: [0.395, 0.445] },
+  { text: '3 m canopy', pos: [26, 3.3, 14], range: [0.405, 0.445] },
+  { text: 'Foundation pedestals', pos: [24.3, 0.6, 26], range: [0.545, 0.59] },
   { text: 'Tower crane', pos: [45, 36, -10], range: [0.585, 0.63] },
-  { text: 'Mezzanine floor', pos: [-1, 6.4, 16], range: [0.62, 0.655] },
-  { text: 'Insulated roof with skylights', pos: [-10, 13.4, -4], range: [0.785, 0.815] },
-  { text: 'Loading docks', pos: [27.5, 3, 0], range: [0.862, 0.89] },
+  { text: 'Mezzanine floor · +7.6 m', pos: [8.5, 5, -14], range: [0.62, 0.66] },
+  { text: 'Insulated roof with skylights', pos: [2, 8, -10], range: [0.785, 0.81] },
+  { text: 'Loading docks', pos: [27, 3, -4.5], range: [0.862, 0.89] },
 ];
 
 export function initStory(stage, { section, closing }) {

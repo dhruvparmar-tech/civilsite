@@ -1,32 +1,16 @@
-// All dimensions are in metres. X runs across the width, Z along the ridge, Y is up.
-// The building is modelled on the studio's own pre-engineered steel warehouses: one pitched
-// roof with a ridge ventilator, a mezzanine over half the floor, block base walls,
-// sheeted upper walls and cantilever canopies.
-
-const halfX = 22;
-const bays = 8;
-const bay = 8;
+// The building itself is defined in plan.js, from the GA drawing. These are its limits in
+// scene units, used by the landscaping round it.
+import { DOOR_FRONT, LENGTH, S, XA } from './plan.js';
 
 export const B = {
-  bays,
-  bay,
-  lines: bays + 1,
-  halfX,
-  halfZ: (bays * bay) / 2,
-  outX: halfX,
-  outZ: (bays * bay) / 2,
+  outX: XA * S,
+  outZ: (LENGTH / 2) * S,
   cornerR: 1,
-  eave: 11,
-  rise: 4.6,
-  wallH: 4.6, // top of the block wall and the dock openings
-  mezzH: 5.6,
-  monitor: { half: 2.6, height: 1.5, rise: 0.6 }, // ridge ventilator
-  canopyY: 5.5,
-  canopyOut: 5.5,
 };
+
 export const PLOT = { x: 50, z: 58 };
 export const ROAD = { width: 14, foot: 5 };
-export const DOCKS = [-22, 0, 22];
+export const DOCKS = DOOR_FRONT.filter((_, i) => i % 3 === 0).map((g) => (LENGTH / 2 - g) * S).reverse();
 export const CRANE = { x: 45, z: -10, height: 33, jib: 78, counter: 22 };
 export const SITE_STATION = { x: 34, z: 54 };
 export const STATION_SCALE = 1.5;
@@ -35,7 +19,7 @@ export const COLORS = {
   gold: 0xf2b422,
   steel: 0x87919a,
   concrete: 0xa8a39a,
-  roof: 0xaeb6bd,
+  roof: 0xe4e9ed,
   cladding: 0xd9dad6,
   white: 0xf0ede6,
   timber: 0xb0763a,
@@ -98,25 +82,25 @@ export const CHAPTERS = [
 // sy = vertical framing shift on portrait screens, tight = keep the distance on phones
 // (used where the camera is inside the structure).
 export const CAMERA_KEYS = [
-  { t: 0.0, pos: [88, 27, 108], tgt: [-7, 8, 2], fov: 30, sx: 0.18, sy: 0.14 },
-  { t: 0.045, pos: [84, 26, 104], tgt: [0, 3, 0], fov: 30, sx: 0.13, sy: 0.1 },
-  { t: 0.095, pos: [40.5, 2.2, 61], tgt: [22, 2.2, 36], fov: 38, sx: 0.13, sy: 0.08 },
-  { t: 0.135, pos: [48, 7, 74], tgt: [12, 0.5, 18], fov: 40, sx: 0.14, sy: 0.08 },
-  { t: 0.19, pos: [10, 186, 40], tgt: [0, 0, 2], fov: 30, sx: 0.14, sy: 0.08 },
-  { t: 0.26, pos: [-8, 150, 34], tgt: [-4, 0, 4], fov: 30, sx: 0.15, sy: 0.08 },
-  { t: 0.33, pos: [84, 44, 104], tgt: [0, 7, 0], fov: 30, sx: 0.16, sy: 0.1 },
-  { t: 0.41, pos: [-96, 34, 96], tgt: [0, 8, 0], fov: 30, sx: 0.15, sy: 0.1 },
-  { t: 0.5, pos: [-104, 22, -30], tgt: [0, 6, 0], fov: 32, sx: 0.14, sy: 0.1 },
-  { t: 0.565, pos: [-84, 15, 62], tgt: [0, 3, 2], fov: 34, sx: 0.14, sy: 0.08 },
-  { t: 0.625, pos: [-60, 12, 52], tgt: [-6, 6, 0], fov: 38, sx: 0.12, sy: 0.07 },
-  { t: 0.66, pos: [-14, 18, 60], tgt: [-6, 8, 0], fov: 42, sx: 0.1, sy: 0.06 },
-  { t: 0.695, pos: [12, 2.6, 25], tgt: [-6, 10, -16], fov: 56, sx: 0.06, sy: 0.04, tight: 1 },
-  { t: 0.735, pos: [9, 3, 2], tgt: [-7, 11, -30], fov: 58, sx: 0.06, sy: 0.04, tight: 1 },
-  { t: 0.765, pos: [2, 9, 16], tgt: [-10, 9, -24], fov: 58, sx: 0.06, sy: 0.04, tight: 1 },
-  { t: 0.8, pos: [-15, 8.2, 25], tgt: [-6, 9.6, -20], fov: 60, sx: 0.05, sy: 0.03, tight: 1 },
-  { t: 0.828, pos: [-26, 17, 66], tgt: [-2, 8, 4], fov: 40, sx: 0.12, sy: 0.07 },
-  { t: 0.865, pos: [82, 15, 38], tgt: [8, 6, 0], fov: 36, sx: 0.13, sy: 0.08 },
-  { t: 0.905, pos: [118, 30, 54], tgt: [12, 5, 6], fov: 32, sx: 0.13, sy: 0.08 },
-  { t: 0.96, pos: [112, 34, 112], tgt: [6, 7, 2], fov: 30, sx: 0.1, sy: 0.1 },
-  { t: 1.0, pos: [112, 27, 146], tgt: [6, 9, -2], fov: 30, sx: 0.15, sy: 0.04 },
+  { t: 0.0, pos: [104, 36, 126], tgt: [-6, 3, 2], fov: 30, sx: 0.18, sy: 0.23 },
+  { t: 0.045, pos: [98, 34, 118], tgt: [0, 1, 0], fov: 30, sx: 0.13, sy: 0.1 },
+  { t: 0.095, pos: [40.5, 2.2, 66], tgt: [22, 2.2, 40], fov: 38, sx: 0.13, sy: 0.08 },
+  { t: 0.135, pos: [50, 8, 80], tgt: [12, 0.5, 20], fov: 40, sx: 0.14, sy: 0.08 },
+  { t: 0.19, pos: [10, 222, 46], tgt: [0, 0, 2], fov: 30, sx: 0.14, sy: 0.08 },
+  { t: 0.26, pos: [-8, 182, 40], tgt: [-4, 0, 4], fov: 30, sx: 0.15, sy: 0.08 },
+  { t: 0.33, pos: [96, 52, 118], tgt: [0, 2, 0], fov: 30, sx: 0.16, sy: 0.1 },
+  { t: 0.41, pos: [-112, 42, 108], tgt: [0, 3, 0], fov: 30, sx: 0.15, sy: 0.1 },
+  { t: 0.5, pos: [-118, 28, -34], tgt: [0, 3, 0], fov: 32, sx: 0.14, sy: 0.1 },
+  { t: 0.565, pos: [-92, 20, 70], tgt: [0, 2, 2], fov: 34, sx: 0.14, sy: 0.08 },
+  { t: 0.625, pos: [-66, 15, 58], tgt: [-4, 3, 0], fov: 38, sx: 0.12, sy: 0.07 },
+  { t: 0.66, pos: [-8, 22, 76], tgt: [2, 3, 0], fov: 42, sx: 0.1, sy: 0.06 },
+  { t: 0.695, pos: [17, 2.2, 23], tgt: [7, 5.5, -22], fov: 60, sx: 0.06, sy: 0.04, tight: 1 },
+  { t: 0.735, pos: [17, 2.6, 6], tgt: [4, 6.5, -34], fov: 60, sx: 0.06, sy: 0.04, tight: 1 },
+  { t: 0.765, pos: [10, 6.6, 6], tgt: [-4, 6, -30], fov: 60, sx: 0.05, sy: 0.03, tight: 1 },
+  { t: 0.8, pos: [-3, 6.4, -34], tgt: [0, 6.6, 6], fov: 64, sx: 0.04, sy: 0.03, tight: 1 },
+  { t: 0.822, pos: [-46, 9, -34], tgt: [-4, 4, -8], fov: 44, sx: 0.1, sy: 0.06 },
+  { t: 0.865, pos: [88, 34, 40], tgt: [6, 2, 0], fov: 36, sx: 0.13, sy: 0.08 },
+  { t: 0.905, pos: [104, 44, 74], tgt: [6, 2, 4], fov: 32, sx: 0.13, sy: 0.08 },
+  { t: 0.96, pos: [86, 42, 100], tgt: [4, 2, 4], fov: 30, sx: 0.1, sy: 0.1 },
+  { t: 1.0, pos: [88, 17, 92], tgt: [4, 4, 2], fov: 30, sx: 0.15, sy: 0.04 },
 ];
