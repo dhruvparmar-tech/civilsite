@@ -20,17 +20,18 @@ export const roofH = (d) => RIDGE_H - Math.abs(d - RIDGE_D) / 10; // 1:10 slope,
 const BLOCK_G = GRID[4];
 const BLOCK_D = 57.455;
 export const farD = (g) => (g <= BLOCK_G + 0.01 ? BLOCK_D : 45.13 + 0.3125 * (g - BLOCK_G));
-const SKEW = 8.2 / 80; // the end wall on grid 21 is angled
+export const SKEW = 8.2 / 80; // the end wall on grid 21 is angled
 export const endG = (d) => LENGTH - d * SKEW;
 export const frameG = (i, d) => (i === LAST ? endG(d) : GRID[i]);
 const END_D = (45.13 + 0.3125 * (LENGTH - BLOCK_G)) / (1 + 0.3125 * SKEW);
-export const frameW = (i) => (i === LAST ? END_D : i <= 4 ? BLOCK_D : farD(GRID[i]));
+// Frames stop at the far wall, or at the angled end wall where they meet it first (grid 20)
+export const frameW = (i) => (i === LAST ? END_D : i <= 4 ? BLOCK_D : Math.min(farD(GRID[i]), (LENGTH - GRID[i]) / SKEW));
 
 // Wall outline as [g, d], walked from the office corner along the road side
 export const OUTLINE = [[0, 0], [LENGTH, 0], [endG(END_D), END_D], [BLOCK_G, farD(BLOCK_G + 0.02)], [BLOCK_G, BLOCK_D], [0, BLOCK_D]];
 
 // Where a line at distance d starts and finishes along the length
-export const startG = (d) => (d <= farD(BLOCK_G + 0.02) || d > BLOCK_D ? 0 : BLOCK_G + Math.max(0, d - 45.13) / 0.3125);
+export const startG = (d) => (d <= farD(BLOCK_G + 0.02) ? 0 : BLOCK_G + Math.max(0, d - 45.13) / 0.3125);
 export const spansAt = (d) => {
   const from = startG(d);
   const out = [[from, endG(d)]];

@@ -1,20 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN" class="no3d">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Triparimaan — Civil Engineering Consultancy in Kutch &amp; Mundra SEZ, Since 2008</title>
+    <title>Civil &amp; Structural Engineers in Mundra, Kutch | Triparimaan</title>
     <meta
       name="description"
-      content="Triparimaan, The Design Studio: civil engineering, structural design, project management and government liaisoning for warehouses, factories, hotels and townships across Kutch and Mundra SEZ since 2008."
+      content="Civil engineering, structural design and project management for warehouses, factories, hotels and townships in Mundra SEZ and Kutch since 2008."
     />
     <meta name="theme-color" content="#0d0d0e" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Triparimaan — The Design Studio" />
+    <meta property="og:site_name" content="Triparimaan" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="Triparimaan | Civil &amp; Structural Engineers in Mundra, Kutch" />
     <meta property="og:description" content="Civil engineering consultancy for Kutch and Mundra SEZ. From first survey to final handover, since 2008." />
     <meta property="og:image" content="./img/og-cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Triparimaan, The Design Studio" />
     <meta name="twitter:card" content="summary_large_image" />
 
     <script type="application/ld+json">
@@ -25,7 +30,7 @@
         "description": "Civil engineering consultancy for industrial, commercial and residential projects across Kutch and Mundra SEZ.",
         "foundingDate": "2008",
         "telephone": "+91 94264 54454",
-        "email": "triparimaan@gmail.com",
+        "email": "rikesh.1304@gmail.com",
         "founder": { "@type": "Person", "name": "Er. Rikesh Parmar" },
         "address": {
           "@type": "PostalAddress",
@@ -35,18 +40,34 @@
           "addressRegion": "Gujarat",
           "addressCountry": "IN"
         },
-        "geo": { "@type": "GeoCoordinates", "latitude": 22.8396, "longitude": 69.7241 },
-        "areaServed": ["Kutch", "Mundra SEZ", "Gujarat"]
+        "geo": { "@type": "GeoCoordinates", "latitude": 22.842575, "longitude": 69.733414 },
+        "areaServed": ["Kutch", "Mundra SEZ", "Gujarat"],
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Civil engineering services",
+          "itemListElement": [
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Land Selection & Survey" } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Project Planning" } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Government Liaisoning" } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Structural Design" } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Cost Estimation" } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Tendering" } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Project Management" } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Construction Supervision" } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Project Completion" } }
+          ]
+        }
       }
     </script>
 
     <script>
-      // Decide the render mode before first paint so the fallback never flashes
+      // Decide the render mode before first paint so the fallback never flashes.
+      // The page starts as the plain version (no3d), which is also what shows without JavaScript.
       (function () {
         var c = document.createElement('canvas');
         var gl = c.getContext('webgl2');
         var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!gl || reduced || /[?&]flat\b/.test(location.search)) document.documentElement.classList.add('no3d');
+        if (gl && !reduced && !/[?&]flat\b/.test(location.search)) document.documentElement.classList.remove('no3d');
         document.documentElement.classList.add('js');
       })();
     </script>
@@ -60,6 +81,12 @@
       </symbol>
       <symbol id="i-whatsapp" viewBox="0 0 32 32">
         <path d="M16.04 3C8.9 3 3.1 8.8 3.1 15.93c0 2.28.6 4.51 1.73 6.47L3 29l6.77-1.78a12.9 12.9 0 0 0 6.26 1.6h.01c7.13 0 12.93-5.8 12.94-12.93 0-3.46-1.35-6.71-3.79-9.15A12.85 12.85 0 0 0 16.04 3Zm0 23.65h-.01c-1.93 0-3.82-.52-5.47-1.5l-.39-.23-4.02 1.05 1.07-3.92-.25-.4a10.7 10.7 0 0 1-1.65-5.72C5.33 10 10.13 5.2 16.05 5.2c2.87 0 5.56 1.12 7.59 3.15a10.66 10.66 0 0 1 3.14 7.58c0 5.92-4.8 10.72-10.74 10.72Zm5.89-8.03c-.32-.16-1.91-.94-2.2-1.05-.3-.11-.51-.16-.73.16-.21.32-.83 1.05-1.02 1.26-.19.22-.37.24-.7.08-.32-.16-1.36-.5-2.59-1.6a9.7 9.7 0 0 1-1.79-2.23c-.19-.32-.02-.5.14-.66.15-.14.32-.37.48-.56.16-.19.21-.32.32-.54.11-.21.06-.4-.03-.56-.08-.16-.72-1.74-.99-2.38-.26-.63-.53-.54-.73-.55h-.62c-.21 0-.56.08-.86.4-.29.32-1.12 1.1-1.12 2.68 0 1.58 1.15 3.11 1.31 3.32.16.22 2.26 3.45 5.48 4.84.77.33 1.36.53 1.83.68.77.24 1.47.21 2.02.13.62-.09 1.91-.78 2.18-1.53.27-.75.27-1.4.19-1.53-.08-.14-.3-.22-.62-.38Z" />
+      </symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24">
+        <path d="M5 4h4l1.500 4.500-2.200 1.600a12 12 0 0 0 5.600 5.600l1.600-2.200L20 15v4a1.500 1.500 0 0 1-1.600 1.500C10.500 20 4 13.500 3.500 5.600A1.500 1.500 0 0 1 5 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-note" viewBox="0 0 24 24">
+        <path d="M5 3.500h14v17H5zM8.500 8.500h7M8.500 12.500h7M8.500 16.500h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
       </symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24">
         <path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
@@ -86,10 +113,11 @@
       </a>
       <nav class="nav__links" aria-label="Main">
         <a href="#projects">Projects</a>
-        <a href="#studio">Studio</a>
+        <a href="#map">Map</a>
         <a href="#services">Services</a>
-        <a href="#why">Why us</a>
+        <a href="#studio">Studio</a>
         <a href="#team">Team</a>
+        <a href="#why">Why us</a>
         <a href="#contact">Contact</a>
       </nav>
       <a class="nav__call" href="tel:+919426454454">
@@ -99,16 +127,18 @@
       <button class="nav__toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-sheet">
         <span></span><span></span>
       </button>
+      <i class="nav__progress" id="nav-progress" aria-hidden="true"></i>
     </header>
 
     <div class="nav-sheet" id="nav-sheet" hidden>
       <nav aria-label="Mobile">
         <a href="#projects"><i>01</i>Projects</a>
-        <a href="#studio"><i>02</i>Studio</a>
+        <a href="#map"><i>02</i>Map</a>
         <a href="#services"><i>03</i>Services</a>
-        <a href="#why"><i>04</i>Why us</a>
+        <a href="#studio"><i>04</i>Studio</a>
         <a href="#team"><i>05</i>Team</a>
-        <a href="#contact"><i>06</i>Contact</a>
+        <a href="#why"><i>06</i>Why us</a>
+        <a href="#contact"><i>07</i>Contact</a>
       </nav>
       <a class="btn btn--gold" href="tel:+919426454454">Call +91 94264 54454</a>
     </div>
@@ -135,6 +165,12 @@
               <a class="btn btn--gold" href="#projects">See our projects <svg><use href="#i-arrow" /></svg></a>
               <a class="btn btn--ghost" href="#contact">Start a project</a>
             </div>
+            <ul class="trust" aria-label="At a glance">
+              <li>Since 2008</li>
+              <li>Govt.-approved engineer</li>
+              <li><span id="trust-projects">20</span> projects</li>
+              <li>Kutch &amp; MPSEZ</li>
+            </ul>
           </div>
 
           <div class="scrollcue" id="scrollcue" aria-hidden="true">
@@ -200,9 +236,9 @@
             </article>
           </div>
 
-          <div class="pins" id="pins" aria-hidden="true"></div>
+          <div class="pins" id="pins"></div>
 
-          <aside class="hud" id="hud" aria-hidden="true">
+          <aside class="hud" id="hud" aria-label="Build stages">
             <div class="hud__acts">
               <div class="hud__act" data-act="1"><span>Line</span><i></i></div>
               <div class="hud__act" data-act="2"><span>Plane</span><i></i></div>
@@ -223,12 +259,12 @@
       <!-- Numbers from the project register -->
       <section class="numbers" id="numbers" aria-label="Triparimaan in numbers">
         <div class="numbers__grid">
-          <div class="stat"><b data-static="2008">2008</b><span>Founded, with roots in Mundra</span></div>
-          <div class="stat"><b id="stat-value">₹192 Cr+</b><span>Project value on record</span></div>
-          <div class="stat"><b id="stat-area">9.41 lakh</b><span>Sq ft under construction now</span></div>
-          <div class="stat"><b id="stat-projects">20</b><span>Projects on record</span></div>
-          <div class="stat"><b data-count="25">25</b><span>In-house specialists</span></div>
-          <div class="stat"><b data-count="15" data-suffix="+">15+</b><span>Years of proven expertise</span></div>
+          <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" /></svg><b data-static="2008">2008</b><span>Founded, with roots in Mundra</span></div>
+          <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11M7 9h11M7 4h3.5a5 5 0 0 1 0 10H7l8 7" /></svg><b id="stat-value">₹192 Cr+</b><span>Project value on record</span></div>
+          <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h4M4 14h4M10 20v-4M15 20v-4" /></svg><b id="stat-area">9.41 lakh</b><span>Sq ft under construction now</span></div>
+          <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-5 9 5v12M3 21h18M8 21v-8h8v8M8 17h8" /></svg><b id="stat-projects">20</b><span>Projects on record</span></div>
+          <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-4 2.5-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.500c2.300.8 3.500 2.600 3.500 5.500" /></svg><b data-count="25">25</b><span>In-house specialists</span></div>
+          <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a5.500 5.500 0 1 0 0-11 5.500 5.500 0 0 0 0 11ZM8.500 13 7 21l5-2.500L17 21l-1.500-8" /></svg><b data-count="15" data-suffix="+">15+</b><span>Years of proven expertise</span></div>
         </div>
       </section>
 
@@ -243,17 +279,105 @@
           </p>
         </header>
 
-        <div class="filters" role="tablist" aria-label="Filter projects" id="filters"></div>
-        <div class="wall" id="wall" aria-live="polite"></div>
-        <noscript>
-          <p>Our project list needs JavaScript to display. Please call +91 94264 54454 for our full portfolio.</p>
-        </noscript>
+        <div class="register-bar" id="register-bar">
+          <div class="filters" role="group" aria-label="Filter by status" id="filters"></div>
+          <div class="filters filters--view" role="group" aria-label="Layout" id="view-toggle"></div>
+          <div class="types" role="group" aria-label="Filter by project type" id="types"></div>
+        </div>
+        <div class="wall" id="wall" aria-live="polite"><!-- project-list --></div>
+        <div class="register" id="register" hidden></div>
+        <button class="btn btn--ink" type="button" id="wall-more" hidden></button>
+      </section>
+
+      <!-- 3D project map -->
+      <section class="map sheet sheet--dark" id="map">
+        <header class="sheet__head">
+          <p class="tag tag--gold">M-151 · Project map</p>
+          <h2 class="display reveal-lines">On the<br /><em>ground.</em></h2>
+          <p class="sheet__lead">
+            Where we work in Kutch: Mundra SEZ and the towns around it. Point at a beacon for its project count and
+            value, or select it to see the projects.
+          </p>
+        </header>
+        <div class="map__body">
+          <div class="map__view" id="map-view">
+            <canvas id="map-canvas" data-cursor="Drag" aria-hidden="true"></canvas>
+            <div class="map__pins" id="map-pins" role="group" aria-label="Project locations"></div>
+            <span class="map__north" id="map-north" aria-hidden="true">N</span>
+            <p class="map__key tag">Taller beacon, higher value · Pulsing, under construction</p>
+          </div>
+          <div class="map__panel" id="map-panel"></div>
+        </div>
+        <p class="map__credit">
+          Height exaggerated. Locations are approximate. Map data ©
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.
+        </p>
+      </section>
+
+      <!-- Services -->
+      <section class="services sheet sheet--paper" id="services">
+        <header class="sheet__head">
+          <p class="tag">S-201 · Services</p>
+          <h2 class="display reveal-lines">End to end,<br /><em>under one roof.</em></h2>
+          <p class="sheet__lead">
+            Civil consultancy across engineering, architectural design, structural design, project management and
+            government liaisoning.
+          </p>
+        </header>
+        <div class="matrix">
+          <div class="matrix__col">
+            <h3><span>Act I</span>Line</h3>
+            <article><i>01</i><h4>Land Selection &amp; Survey</h4><p>Choosing and measuring the right site.</p>
+              <details><summary>What you receive</summary><ul><li>Boundary and level survey drawing</li><li>Soil investigation report</li><li>Site suitability notes</li></ul></details>
+              <button class="in3d" type="button" data-stage="survey" aria-label="View Land Selection &amp; Survey in 3D">View in 3D <svg aria-hidden="true"><use href="#i-arrow" /></svg></button>
+            </article>
+            <article><i>02</i><h4>Project Planning</h4><p>Layouts that fit the land and the business.</p>
+              <details><summary>What you receive</summary><ul><li>General arrangement (GA) layout</li><li>Column grid and bay plan</li><li>Truck movement and parking plan</li></ul></details>
+              <button class="in3d" type="button" data-stage="planning" aria-label="View Project Planning in 3D">View in 3D <svg aria-hidden="true"><use href="#i-arrow" /></svg></button>
+            </article>
+            <article><i>03</i><h4>Government Liaisoning</h4><p>Approvals with local authorities.</p>
+              <details><summary>What you receive</summary><ul><li>Authority submission drawings</li><li>Application documents</li><li>Approval follow-up to clearance</li></ul></details>
+              <button class="in3d" type="button" data-stage="liaison" aria-label="View Government Liaisoning in 3D">View in 3D <svg aria-hidden="true"><use href="#i-arrow" /></svg></button>
+            </article>
+          </div>
+          <div class="matrix__col">
+            <h3><span>Act II</span>Plane</h3>
+            <article><i>04</i><h4>Structural Design</h4><p>Led by a government-approved designer.</p>
+              <details><summary>What you receive</summary><ul><li>Structural calculations</li><li>Foundation and frame drawings</li><li>Connection details</li></ul></details>
+              <button class="in3d" type="button" data-stage="structure" aria-label="View Structural Design in 3D">View in 3D <svg aria-hidden="true"><use href="#i-arrow" /></svg></button>
+            </article>
+            <article><i>05</i><h4>Cost Estimation</h4><p>Quantities and budgets before work starts.</p>
+              <details><summary>What you receive</summary><ul><li>Bill of quantities (BOQ)</li><li>Steel and concrete take-off</li><li>Project budget estimate</li></ul></details>
+              <button class="in3d" type="button" data-stage="cost" aria-label="View Cost Estimation in 3D">View in 3D <svg aria-hidden="true"><use href="#i-arrow" /></svg></button>
+            </article>
+            <article><i>06</i><h4>Tendering</h4><p>Clear documents for fair comparison.</p>
+              <details><summary>What you receive</summary><ul><li>Tender drawings and specifications</li><li>Like-for-like bid comparison</li><li>Contractor recommendation</li></ul></details>
+              <button class="in3d" type="button" data-stage="tender" aria-label="View Tendering in 3D">View in 3D <svg aria-hidden="true"><use href="#i-arrow" /></svg></button>
+            </article>
+          </div>
+          <div class="matrix__col">
+            <h3><span>Act III</span>Volume</h3>
+            <article><i>07</i><h4>Project Management</h4><p>One team coordinating the whole job.</p>
+              <details><summary>What you receive</summary><ul><li>Construction schedule</li><li>Regular progress reports</li><li>Contractor coordination</li></ul></details>
+              <button class="in3d" type="button" data-stage="manage" aria-label="View Project Management in 3D">View in 3D <svg aria-hidden="true"><use href="#i-arrow" /></svg></button>
+            </article>
+            <article><i>08</i><h4>Construction Supervision</h4><p>Site engineers on the ground.</p>
+              <details><summary>What you receive</summary><ul><li>Site audit log</li><li>Level, alignment and quality checks</li><li>Stage-by-stage site photos</li></ul></details>
+              <button class="in3d" type="button" data-stage="supervise" aria-label="View Construction Supervision in 3D">View in 3D <svg aria-hidden="true"><use href="#i-arrow" /></svg></button>
+            </article>
+            <article><i>09</i><h4>Project Completion</h4><p>Finished, checked and handed over.</p>
+              <details><summary>What you receive</summary><ul><li>Final inspection and snag list</li><li>As-built drawings</li><li>Handover file</li></ul></details>
+              <button class="in3d" type="button" data-stage="complete" aria-label="View Project Completion in 3D">View in 3D <svg aria-hidden="true"><use href="#i-arrow" /></svg></button>
+            </article>
+          </div>
+        </div>
+        <!-- service-links -->
       </section>
 
       <!-- Studio -->
       <section class="studio sheet sheet--dark" id="studio">
         <div class="studio__intro">
-          <p class="tag tag--gold">A-201 · The studio</p>
+          <p class="tag tag--gold">A-301 · The studio</p>
           <h2 class="display reveal-lines">
             Tri·parimaan.<br /><em>Three dimensions.</em>
           </h2>
@@ -288,53 +412,47 @@
         <div class="founders">
           <article class="founder">
             <header><span class="tag tag--gold">Founder · Mundra</span><h3>Er. Rikesh Parmar</h3></header>
-            <ul>
-              <li>B.E. Civil Engineer</li>
-              <li>Government-approved Civil Engineer</li>
-              <li>Government-approved Structural Designer</li>
-              <li>Diploma in AutoCAD by Autodesk</li>
-              <li>Diploma in 3ds Max by Autodesk</li>
-            </ul>
+            <div>
+              <ul class="founder__badges">
+                <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.500 6v5.500c0 4.600 3.100 8 7.500 9.500 4.400-1.500 7.500-4.900 7.500-9.500V6L12 3ZM8.500 12l2.500 2.500 4.500-5" /></svg><span>Government-approved <b>Civil Engineer</b></span></li>
+                <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.500 6v5.500c0 4.600 3.100 8 7.500 9.500 4.400-1.500 7.500-4.900 7.500-9.500V6L12 3ZM8.500 12l2.500 2.500 4.500-5" /></svg><span>Government-approved <b>Structural Designer</b></span></li>
+              </ul>
+              <ul class="founder__list">
+                <li>B.E. Civil Engineer</li>
+                <li>Diploma in AutoCAD by Autodesk</li>
+                <li>Diploma in 3ds Max by Autodesk</li>
+              </ul>
+            </div>
           </article>
         </div>
       </section>
 
-      <!-- Services -->
-      <section class="services sheet sheet--paper" id="services">
+      <!-- Team -->
+      <section class="team sheet sheet--paper" id="team">
         <header class="sheet__head">
-          <p class="tag">S-301 · Services</p>
-          <h2 class="display reveal-lines">End to end,<br /><em>under one roof.</em></h2>
+          <p class="tag">T-401 · The team</p>
+          <h2 class="display reveal-lines">25 people.<br /><em>One site crew.</em></h2>
           <p class="sheet__lead">
-            Civil consultancy across engineering, architectural design, structural design, project management and
-            government liaisoning.
+            Our in-house team includes site engineers, draftsmen, surveyors, designers and supervisors, and we scale
+            manpower to each project's needs, for timely execution without compromising on quality or efficiency.
           </p>
         </header>
-        <div class="matrix">
-          <div class="matrix__col">
-            <h3><span>Act I</span>Line</h3>
-            <article><i>01</i><h4>Land Selection &amp; Survey</h4><p>Choosing and measuring the right site.</p></article>
-            <article><i>02</i><h4>Project Planning</h4><p>Layouts that fit the land and the business.</p></article>
-            <article><i>03</i><h4>Government Liaisoning</h4><p>Approvals with local authorities.</p></article>
-          </div>
-          <div class="matrix__col">
-            <h3><span>Act II</span>Plane</h3>
-            <article><i>04</i><h4>Structural Design</h4><p>Led by a government-approved designer.</p></article>
-            <article><i>05</i><h4>Cost Estimation</h4><p>Quantities and budgets before work starts.</p></article>
-            <article><i>06</i><h4>Tendering</h4><p>Clear documents for fair comparison.</p></article>
-          </div>
-          <div class="matrix__col">
-            <h3><span>Act III</span>Volume</h3>
-            <article><i>07</i><h4>Project Management</h4><p>One team coordinating the whole job.</p></article>
-            <article><i>08</i><h4>Construction Supervision</h4><p>Site engineers on the ground.</p></article>
-            <article><i>09</i><h4>Project Completion</h4><p>Finished, checked and handed over.</p></article>
-          </div>
-        </div>
+        <ul class="crew" id="crew">
+          <li data-n="6"><span>Site Engineers</span></li>
+          <li data-n="5"><span>Draftsmen</span></li>
+          <li data-n="3"><span>Senior Site Supervisors</span></li>
+          <li data-n="3"><span>Project In-charges</span></li>
+          <li data-n="2"><span>Surveyors</span></li>
+          <li data-n="2"><span>Structural Designers</span></li>
+          <li data-n="2"><span>3D Visualizers</span></li>
+          <li data-n="2"><span>Interior Designers</span></li>
+        </ul>
       </section>
 
       <!-- Why -->
       <section class="why sheet sheet--dark" id="why">
         <div class="why__head">
-          <p class="tag tag--gold">W-401 · Why choose us</p>
+          <p class="tag tag--gold">W-501 · Why choose us</p>
           <h2 class="display reveal-lines">Trusted<br /><em>since 2008.</em></h2>
           <figure class="why__photo">
             <img
@@ -357,28 +475,6 @@
           <li><h3>Design excellence with practical innovation</h3><p>Smart engineering and practical design, for durable, cost-effective and innovative civil solutions.</p></li>
           <li><h3>Transparent and client-centric</h3><p>We prioritise your vision, budget and timelines, with clear communication, customised services and consistent support throughout the project.</p></li>
         </ol>
-      </section>
-
-      <!-- Team -->
-      <section class="team sheet sheet--paper" id="team">
-        <header class="sheet__head">
-          <p class="tag">T-501 · The team</p>
-          <h2 class="display reveal-lines">25 people.<br /><em>One site crew.</em></h2>
-          <p class="sheet__lead">
-            Our in-house team includes site engineers, draftsmen, surveyors, designers and supervisors, and we scale
-            manpower to each project's needs, for timely execution without compromising on quality or efficiency.
-          </p>
-        </header>
-        <ul class="crew" id="crew">
-          <li data-n="6"><span>Site Engineers</span></li>
-          <li data-n="5"><span>Draftsmen</span></li>
-          <li data-n="3"><span>Senior Site Supervisors</span></li>
-          <li data-n="3"><span>Project In-charges</span></li>
-          <li data-n="2"><span>Surveyors</span></li>
-          <li data-n="2"><span>Structural Designers</span></li>
-          <li data-n="2"><span>3D Visualizers</span></li>
-          <li data-n="2"><span>Interior Designers</span></li>
-        </ul>
       </section>
 
       <!-- Clients -->
@@ -413,18 +509,28 @@
         <div class="contact__info">
           <p class="tag tag--gold">X-701 · Contact</p>
           <h2 class="display reveal-lines">Start a<br /><em>project.</em></h2>
-          <a class="contact__phone" href="tel:+919426454454">+91 94264 54454</a>
+          <div class="contact__line">
+            <a class="contact__phone" href="tel:+919426454454">+91 94264 54454</a>
+            <button class="copy" type="button" data-copy="+91 94264 54454" data-what="Phone number">Copy</button>
+          </div>
           <p class="contact__who">Er. Rikesh Parmar</p>
-          <p class="contact__mail">
-          
+          <p class="contact__mail contact__line">
             <a href="mailto:rikesh.1304@gmail.com">rikesh.1304@gmail.com</a>
+            <button class="copy" type="button" data-copy="rikesh.1304@gmail.com" data-what="Email">Copy</button>
           </p>
           <div class="offices">
             <address>
               <b>Office · Mundra</b>
               01, Aarti Avenue, Harsha Nagar,<br />Baroi Road, Mundra 370421
-              <a href="https://www.google.com/maps/search/?api=1&query=22.8396%2C69.7241" target="_blank" rel="noopener">Open in Maps <svg aria-hidden="true"><use href="#i-arrow" /></svg></a>
+              <a href="https://www.google.com/maps/search/?api=1&query=22.842575%2C69.733414" target="_blank" rel="noopener">Open in Maps <svg aria-hidden="true"><use href="#i-arrow" /></svg></a>
             </address>
+            <div class="officemap">
+              <a href="https://www.google.com/maps/search/?api=1&amp;query=22.842575%2C69.733414" target="_blank" rel="noopener" aria-label="Open the Mundra office in Google Maps">
+                <img src="./img/office-map.svg" alt="Street map showing the Triparimaan office on Baroi Road, Mundra" width="640" height="400" loading="lazy" />
+                <span>Get directions</span>
+              </a>
+              <small>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></small>
+            </div>
           </div>
         </div>
 
@@ -438,20 +544,22 @@
             <label for="f-phone">Phone</label>
             <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
           </div>
-          <div class="field">
-            <label for="f-type">Project type</label>
-            <select id="f-type" name="type">
-              <option>Warehouse / Logistics</option>
-              <option>Factory / Industrial</option>
-              <option>Township / Residential</option>
-              <option>Hotel / Commercial</option>
-              <option>Yard development</option>
-              <option>Other</option>
-            </select>
-          </div>
+          <fieldset class="field field--full chips">
+            <legend>Project type</legend>
+            <label><input type="radio" name="type" value="Warehouse / Logistics" /><span>Warehouse / Logistics</span></label>
+            <label><input type="radio" name="type" value="Factory / Industrial" /><span>Factory / Industrial</span></label>
+            <label><input type="radio" name="type" value="Township / Residential" /><span>Township / Residential</span></label>
+            <label><input type="radio" name="type" value="Hotel / Commercial" /><span>Hotel / Commercial</span></label>
+            <label><input type="radio" name="type" value="Yard development" /><span>Yard development</span></label>
+            <label><input type="radio" name="type" value="Other" /><span>Other</span></label>
+          </fieldset>
           <div class="field">
             <label for="f-place">Site location</label>
             <input id="f-place" name="place" placeholder="e.g. Mundra" />
+          </div>
+          <div class="field">
+            <label for="f-area">Approx. area, sq ft (optional)</label>
+            <input id="f-area" name="area" inputmode="numeric" placeholder="e.g. 50,000" />
           </div>
           <div class="field field--full">
             <label for="f-msg">Details</label>
@@ -468,14 +576,14 @@
       </section>
     </main>
 
-    <footer class="footer">
-      <a class="footer__brand" href="#top" aria-label="Back to top">
-        <svg aria-hidden="true"><use href="#t-mark" /></svg>
-        <img src="./img/logo-wordmark.svg" alt="Triparimaan, The Design Studio" width="200" height="44" loading="lazy" />
-      </a>
-      <p class="footer__coords">22.8396° N, 69.7241° E</p>
-      <p class="footer__small">© <span id="year">2026</span> Triparimaan. All rights reserved.</p>
-    </footer>
+    <!-- footer -->
+
+    <!-- Phones: the ways to reach us, always at hand -->
+    <nav class="dock" id="dock" aria-label="Contact">
+      <a href="tel:+919426454454"><svg aria-hidden="true"><use href="#i-phone" /></svg>Call</a>
+      <a class="dock__wa" href="https://wa.me/919426454454?text=Hello%20Triparimaan%2C%20I%20would%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp" /></svg>WhatsApp</a>
+      <a href="#enquiry"><svg aria-hidden="true"><use href="#i-note" /></svg>Enquire</a>
+    </nav>
 
     <a
       class="wa"
@@ -496,6 +604,8 @@
       <div class="lightbox__stage" id="lb-stage"></div>
       <aside class="lightbox__info" id="lb-info"></aside>
     </div>
+
+    <div class="toast" id="toast" role="status"></div>
 
     <div class="cursor" id="cursor" aria-hidden="true"><i></i><span id="cursor-text"></span></div>
 

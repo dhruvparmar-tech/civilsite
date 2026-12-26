@@ -1,5 +1,7 @@
+import { track } from './stats.js';
 import { schematic } from './schematic.js';
-import { formatArea, formatCr, imageSources, STATUS, TYPE } from './projects.js';
+import { formatArea, formatCr, STATUS, TYPE } from './format.js';
+import { imageSources } from './projects.js';
 
 const WHATSAPP = 'https://wa.me/919426454454?text=';
 
@@ -14,6 +16,22 @@ let index = 0;
 let photo = 0;
 let returnFocus = null;
 let onToggle = () => {};
+let massing = null;
+let turn = 0; // ignores a model that finishes loading after the visitor has moved on
+
+function showModel(type) {
+  const mine = turn;
+  if (document.documentElement.classList.contains('no3d')) return;
+  import('../scene/massing.js')
+    .then((m) => {
+      if (mine !== turn || box.hidden) return;
+      massing = m;
+      const host = stage.querySelector('.schematic-large');
+      host.style.cssText = 'position:absolute;inset:8px;width:auto';
+      m.showMassing(host, type);
+    })
+    .catch((err) => console.error('3D preview unavailable, keeping the drawing', err));
+}
 
 export const lightboxHooks = (fn) => {
   onToggle = fn;
@@ -32,12 +50,15 @@ function render() {
   const item = list[index];
   const photos = photosOf(item);
   const title = item.kind === 'photo' ? item.title : item.name;
+  turn++;
+  massing?.hideMassing();
 
   if (photos.length) {
     const { src, srcset } = imageSources(photos[photo]);
     stage.innerHTML = `<img src="${src}" ${srcset ? `srcset="${srcset}" sizes="(max-width: 900px) 100vw, 70vw"` : ''} alt="${item.alt}" />`;
   } else {
     stage.innerHTML = `<div class="schematic-large">${schematic(item.type, item.id)}</div>`;
+    showModel(item.type);
   }
 
   const details =
@@ -51,7 +72,7 @@ function render() {
           ${row('Status', STATUS[item.status])}
         </dl>
         ${item.note ? `<p>${item.note}</p>` : ''}
-        ${photos.length ? '' : '<p>Line drawing shown. Site photos for this project are being added.</p>'}`;
+        ${photos.length ? '' : '<p>Illustrative model by building type, not the actual design. Site photos for this project are being added.</p>'}`;
 
   const thumbs =
     photos.length > 1
@@ -69,7 +90,20 @@ function render() {
     <h3>${title}</h3>
     ${details}
     ${thumbs}
-    <a class="btn btn--gold" href="${WHATSAPP}${ask}" target="_blank" rel="noopener">Ask about this</a>`;
+    <a class="btn btn--gold" href="${WHATSAPP}${ask}" target="_blank" rel="noopener">Ask about this</a>
+    ${item.kind === 'photo' ? '' : '<button class="btn btn--ghost" type="button" data-copy="" data-what="Project details">Copy details</button>'}`;
+  const copy = info.querySelector('[data-copy]');
+  if (copy) {
+    copy.dataset.copy = [
+      item.name,
+      `Location: ${item.location}`,
+      `Type: ${TYPE[item.type] || item.type}`,
+      item.areaSqFt && `Area: ${formatArea(item.areaSqFt)}`,
+      item.costCr && `Project value: ${formatCr(item.costCr)}`,
+      `Status: ${STATUS[item.status]}`,
+      'By Triparimaan, The Design Studio, +91 94264 54454',
+    ].filter(Boolean).join('\n');
+  }
 
   prev.hidden = next.hidden = list.length < 2;
 }
@@ -108,9 +142,12 @@ export function openLightbox(items, start) {
   onToggle(true);
   document.addEventListener('keydown', onKey);
   document.getElementById('lb-close').focus();
+  track('Project opened', { name: items[start].name || items[start].title });
 }
 
 export function closeLightbox() {
+  turn++;
+  massing?.hideMassing();
   box.hidden = true;
   onToggle(false);
   document.removeEventListener('keydown', onKey);
@@ -130,7 +167,8 @@ info.addEventListener('click', (e) => {
 // Swipe between items on touch screens
 let touchX = null;
 stage.addEventListener('touchstart', (e) => {
-  touchX = e.touches[0].clientX;
+  // Dragging the 3D model must not flip to the next project
+  touchX = e.target.tagName === 'CANVAS' ? null : e.touches[0].clientX;
 }, { passive: true });
 stage.addEventListener('touchend', (e) => {
   if (touchX === null) return;

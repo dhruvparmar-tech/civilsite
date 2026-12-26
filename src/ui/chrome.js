@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { track } from './stats.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,8 +16,49 @@ export function initNav(scrollTo, lock) {
     onToggle: (self) => nav.classList.toggle('is-solid', self.isActive),
   });
 
+  const line = document.getElementById('nav-progress');
+  ScrollTrigger.create({
+    start: 0,
+    end: 'max',
+    onUpdate: (self) => line.style.setProperty('--read', self.progress.toFixed(4)),
+  });
+
+  // Light glass while a paper section is behind the bar. Read from the page itself on every
+  // scroll, so it is right even just after a list opens and moves everything below it.
+  const papers = [...document.querySelectorAll('.sheet--paper')];
+  let asked = false;
+  const tint = () => {
+    asked = false;
+    const y = nav.offsetTop + nav.offsetHeight / 2;
+    const light = papers.some((p) => {
+      const box = p.getBoundingClientRect();
+      return box.top <= y && box.bottom > y;
+    });
+    nav.classList.toggle('is-light', light);
+  };
+  const ask = () => {
+    if (asked) return;
+    asked = true;
+    requestAnimationFrame(tint);
+  };
+  window.addEventListener('scroll', ask, { passive: true });
+
+  // Anything that changes the page's height also moves the points where effects start
+  let settle = 0;
+  new ResizeObserver(() => {
+    ask();
+    clearTimeout(settle);
+    settle = setTimeout(() => ScrollTrigger.refresh(), 250);
+  }).observe(document.querySelector('main'));
+
+  // The phone contact bar takes over from the round button once the 3D story is behind
+  new IntersectionObserver(([entry]) => {
+    document.documentElement.classList.toggle('past-story', !entry.isIntersecting && entry.boundingClientRect.top < 0);
+  }).observe(document.getElementById('story'));
+
   const closeSheet = () => {
     sheet.hidden = true;
+    nav.classList.remove('is-open');
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', 'Open menu');
     lock(false);
@@ -24,6 +66,7 @@ export function initNav(scrollTo, lock) {
   toggle.addEventListener('click', () => {
     const open = sheet.hidden;
     sheet.hidden = !open;
+    nav.classList.toggle('is-open', open);
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     lock(open);
@@ -73,15 +116,17 @@ export function initEnquiry() {
       'Hello Triparimaan, I would like to discuss a project.',
       `Name: ${f.name.trim()}`,
       `Phone: ${f.phone.trim()}`,
-      `Project type: ${f.type}`,
+      f.type && `Project type: ${f.type}`,
       f.place.trim() && `Site location: ${f.place.trim()}`,
+      f.area.trim() && `Approx. area: ${f.area.trim()} sq ft`,
       f.message.trim() && `Details: ${f.message.trim()}`,
     ].filter(Boolean);
     const body = encodeURIComponent(lines.join('\n'));
 
+    track('Enquiry', { via, type: f.type || 'not chosen' });
     if (via === 'email') {
       const subject = encodeURIComponent(`Project enquiry from ${f.name.trim()}`);
-      window.location.href = `mailto:triparimaan@gmail.com?subject=${subject}&body=${body}`;
+      window.location.href = `mailto:rikesh.1304@gmail.com?subject=${subject}&body=${body}`;
     } else {
       window.open(`https://wa.me/919426454454?text=${body}`, '_blank', 'noopener');
     }
@@ -94,13 +139,25 @@ export function initEnquiry() {
   }
 }
 
-export function initWhatsApp() {
-  const wa = document.getElementById('wa');
-  // One gentle prompt, once the visitor has had a moment on the page
-  setTimeout(() => {
-    wa.classList.add('is-tipping');
-    setTimeout(() => wa.classList.remove('is-tipping'), 5000);
-  }, 9000);
+export function initCopy() {
+  const toast = document.getElementById('toast');
+  let timer = 0;
+  const say = (text) => {
+    toast.textContent = text;
+    toast.classList.add('is-on');
+    clearTimeout(timer);
+    timer = setTimeout(() => toast.classList.remove('is-on'), 2400);
+  };
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (!b) return;
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      say(`${b.dataset.what} copied`);
+    } catch {
+      say(b.dataset.copy.includes('\n') ? 'Could not copy on this browser' : `Could not copy. ${b.dataset.what}: ${b.dataset.copy}`);
+    }
+  });
 }
 
 export function initCursor() {
@@ -113,6 +170,15 @@ export function initCursor() {
   window.addEventListener('pointermove', (e) => {
     x(e.clientX);
     y(e.clientY);
+  }, { passive: true });
+
+  // Buttons catch the light where the pointer is
+  document.addEventListener('pointermove', (e) => {
+    const b = e.target.closest?.('.btn');
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    b.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    b.style.setProperty('--my', `${e.clientY - r.top}px`);
   }, { passive: true });
 
   document.addEventListener('pointerover', (e) => {

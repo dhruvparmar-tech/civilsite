@@ -3,9 +3,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const HAT =
-  '<svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1 13h20v2H1zM3 12a8 8 0 0 1 16 0zM9.6 3h2.8v5H9.6z"/></svg>';
-
 function splitLines(el) {
   const parts = el.innerHTML.split(/<br\s*\/?>/i);
   el.innerHTML = parts.map((p) => `<span class="rl"><span>${p.trim()}</span></span>`).join('');
@@ -48,12 +45,53 @@ function marquee(el) {
   });
 }
 
-export function initReveals() {
-  document.getElementById('crew').querySelectorAll('li').forEach((li) => {
+// One dot per person. Every card shows the whole team, with its own people lit.
+function initCrew() {
+  const crew = document.getElementById('crew');
+  const roles = [...crew.querySelectorAll('li')];
+  const total = roles.reduce((n, li) => n + Number(li.dataset.n), 0);
+  let from = 0;
+  roles.forEach((li) => {
     const n = Number(li.dataset.n);
+    const dots = Array.from({ length: total }, (_, i) =>
+      i >= from && i < from + n ? `<i class="on" style="--i:${i}"></i>` : '<i></i>',
+    ).join('');
     li.insertAdjacentHTML('afterbegin', `<b>${String(n).padStart(2, '0')}</b>`);
-    li.insertAdjacentHTML('beforeend', `<div class="hats" aria-hidden="true">${HAT.repeat(n)}</div>`);
+    li.insertAdjacentHTML('beforeend', `<div class="dots" aria-hidden="true">${dots}</div>`);
+    from += n;
   });
+  new IntersectionObserver(([entry], seen) => {
+    if (!entry.isIntersecting) return;
+    crew.classList.add('is-in');
+    seen.disconnect();
+  }, { threshold: 0.2 }).observe(crew);
+}
+
+// The point nearest the middle of the screen is lit, and counted beside the headline
+function initWhy() {
+  const points = [...document.querySelectorAll('.why__list li')];
+  const step = document.createElement('p');
+  step.className = 'why__step';
+  step.setAttribute('aria-hidden', 'true');
+  step.innerHTML = `<b>01</b> / ${String(points.length).padStart(2, '0')}<span>${'<i></i>'.repeat(points.length)}</span>`;
+  document.querySelector('.why__head .display').after(step);
+  const bars = [...step.querySelectorAll('i')];
+  const light = (n) => {
+    points.forEach((li, i) => li.classList.toggle('is-active', i === n));
+    bars.forEach((bar, i) => bar.classList.toggle('on', i <= n));
+    step.querySelector('b').textContent = String(n + 1).padStart(2, '0');
+  };
+  light(0);
+  const watch = new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.isIntersecting && light(points.indexOf(e.target))),
+    { rootMargin: '-48% 0px -48% 0px' },
+  );
+  points.forEach((li) => watch.observe(li));
+}
+
+export function initReveals() {
+  initCrew();
+  initWhy();
 
   document.querySelectorAll('.marquee').forEach(marquee);
 
@@ -85,6 +123,7 @@ export function initReveals() {
         duration: 0.8,
         ease: 'power3.out',
         stagger: 0.05,
+        clearProps: 'transform,opacity', // or the hover lift cannot work
         scrollTrigger: { trigger, start: 'top 84%', once: true },
       });
     });
@@ -95,6 +134,7 @@ export function initReveals() {
         opacity: 0,
         duration: 0.8,
         ease: 'power3.out',
+        clearProps: 'transform,opacity',
         scrollTrigger: { trigger: el, start: 'top 90%', once: true },
       });
     });

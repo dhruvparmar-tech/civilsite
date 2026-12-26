@@ -1,20 +1,12 @@
 import { gsap } from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { placeOf } from '../scene/places.js';
+import { formatArea, formatCr, STATUS, TYPE } from './format.js';
 import { schematic } from './schematic.js';
 import { openLightbox } from './lightbox.js';
 
 gsap.registerPlugin(Flip, ScrollTrigger);
-
-const STATUS = { ongoing: 'Ongoing', completed: 'Completed', upcoming: 'Upcoming', design: '3D design' };
-const TYPE = {
-  warehouse: 'Warehouse',
-  township: 'Township',
-  hotel: 'Hotel',
-  factory: 'Factory',
-  yard: 'Yard development',
-  corporate: 'Corporate house',
-};
 
 const FILTERS = [
   { id: 'all', label: 'All', test: () => true },
@@ -24,20 +16,16 @@ const FILTERS = [
   { id: 'design', label: '3D designs', test: (i) => i.status === 'design' || /3D/.test(i.photoKind || '') },
 ];
 
-export const formatCr = (v) => `₹${Number(v).toFixed(2).replace(/\.00$/, '')} Cr`;
-export const formatArea = (v) => `${Math.round(v).toLocaleString('en-IN')} sq ft`;
-
 // "img/foo" expands to the 800/1600 WebP pair; anything with an extension is used as given
 export function imageSources(src) {
   if (/\.[a-z0-9]+$/i.test(src)) return { src, srcset: '' };
   return { src: `${src}-800.webp`, srcset: `${src}-800.webp 800w, ${src}-1600.webp 1600w` };
 }
 
-function metaLine(item) {
-  const bits = [item.location];
-  if (item.costCr) bits.push(formatCr(item.costCr));
-  else if (item.areaSqFt) bits.push(formatArea(item.areaSqFt));
-  return bits.filter(Boolean).join(' · ');
+function facts(item) {
+  if (item.kind === 'photo') return `<span>${item.kind2}</span>`;
+  const value = item.costCr ? formatCr(item.costCr) : item.areaSqFt ? formatArea(item.areaSqFt) : '';
+  return `${value ? `<b>${value}</b>` : ''}<span>${[TYPE[item.type] || item.type, item.location].filter(Boolean).join(', ')}</span>`;
 }
 
 function tileHTML(item) {
@@ -52,8 +40,7 @@ function tileHTML(item) {
     media = `<span class="tile__schematic">${schematic(item.type, item.id)}</span>`;
   }
   const title = item.kind === 'photo' ? item.title : item.name;
-  const meta = item.kind === 'photo' ? item.kind2 : metaLine(item);
-  return `${media}${status}<span class="tile__body"><span class="tile__name">${title}</span><span class="tile__meta">${meta}</span></span>`;
+  return `${media}${status}<span class="tile__body"><span class="tile__name">${title}</span><span class="tile__facts">${facts(item)}</span><span class="tile__cue" aria-hidden="true">View details →</span></span>`;
 }
 
 function buildItems({ projects, gallery }) {
@@ -86,13 +73,15 @@ function buildItems({ projects, gallery }) {
   return [...out, ...queue];
 }
 
-export async function initProjects() {
+export async function initProjects(scrollTo) {
   const wall = document.getElementById('wall');
   const bar = document.getElementById('filters');
   const res = await fetch('./data/projects.json', { cache: 'no-cache' });
   const data = await res.json();
   const items = buildItems(data);
 
+  // The plain list written in at build time has done its job
+  wall.replaceChildren();
   const tiles = items.map((item) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -116,8 +105,17 @@ export async function initProjects() {
     <a class="btn btn--gold" href="#contact">Start a project</a>`;
   wall.append(empty);
 
-  let active = FILTERS[0];
-  const visible = () => items.filter(active.test);
+  const atPlace = (place) => (i) => i.kind === 'project' && placeOf(i.location) === place;
+
+  // A town chosen on the map stands alone; status and type work together
+  const pick = { status: FILTERS[0], type: null, place: null, view: 'grid', key: 'costCr', dir: -1 };
+  const matches = (i) => (pick.place ? atPlace(pick.place)(i) : pick.status.test(i) && (!pick.type || i.type === pick.type));
+  const visible = () => items.filter(matches);
+  // Whole rows on both the four and the two column wall; any filter shows everything it finds
+  const FIRST = 9;
+  const more = document.getElementById('wall-more');
+  let short = items.length > FIRST + 3;
+  const trimmed = () => short && !pick.place && !pick.type && pick.status === FILTERS[0];
 
   tiles.forEach((tile, i) => {
     tile.addEventListener('click', () => {
@@ -126,28 +124,129 @@ export async function initProjects() {
     });
   });
 
-  const buttons = FILTERS.map((f) => {
+  const chip = (parent, html, onClick, className = 'filter') => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'filter';
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-selected', f === active);
-    const n = items.filter(f.test).length;
-    b.innerHTML = `${f.label}<i>${String(n).padStart(2, '0')}</i>`;
-    b.addEventListener('click', () => apply(f, b));
-    bar.append(b);
+    b.className = className;
+    b.innerHTML = html;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', onClick);
+    parent.append(b);
     return b;
+  };
+  const tally = (n) => `<i>${String(n).padStart(2, '0')}</i>`;
+
+  const statusChips = FILTERS.map((f) =>
+    chip(bar, `${f.label}${tally(items.filter(f.test).length)}`, () => update({ status: f, place: null })),
+  );
+  // Shown only while the wall is narrowed to one town from the map
+  const placeChip = chip(bar, '', () => update({ place: null }));
+
+  const typeBar = document.getElementById('types');
+  const types = [null, ...Object.keys(TYPE).filter((t) => data.projects.some((p) => p.type === t))];
+  const typeChips = types.map((t) =>
+    chip(
+      typeBar,
+      t ? `${TYPE[t]}${tally(data.projects.filter((p) => p.type === t).length)}` : 'All types',
+      () => update({ type: t, place: null }),
+      'type',
+    ),
+  );
+
+  const views = ['grid', 'list'];
+  const viewChips = views.map((v) =>
+    chip(document.getElementById('view-toggle'), v === 'grid' ? 'Grid' : 'List', () => update({ view: v })),
+  );
+
+  // The same projects as a specification table, sortable by any column
+  const table = document.getElementById('register');
+  const COLUMNS = [
+    { key: 'name', label: 'Project' },
+    { key: 'type', label: 'Type', text: (p) => TYPE[p.type] || p.type },
+    { key: 'location', label: 'Location' },
+    { key: 'status', label: 'Status', text: (p) => STATUS[p.status] },
+    { key: 'areaSqFt', label: 'Area', number: true, text: (p) => (p.areaSqFt ? formatArea(p.areaSqFt) : '–') },
+    { key: 'costCr', label: 'Value', number: true, text: (p) => (p.costCr ? formatCr(p.costCr) : '–') },
+  ];
+  let rows = [];
+
+  function drawTable() {
+    const { key, dir } = pick;
+    const column = COLUMNS.find((c) => c.key === key);
+    // Projects without a figure always go last
+    rows = visible()
+      .filter((i) => i.kind === 'project')
+      .sort((a, b) =>
+        column.number
+          ? !a[key] - !b[key] || dir * ((a[key] || 0) - (b[key] || 0))
+          : dir * String(column.text ? column.text(a) : a[key]).localeCompare(String(column.text ? column.text(b) : b[key])),
+      );
+    const sum = (k) => rows.reduce((n, p) => n + (p[k] || 0), 0);
+    table.innerHTML = `<table>
+      <thead><tr>${COLUMNS.map(
+        (c) => `<th scope="col" class="col-${c.key}" ${c.key === key ? `aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}>
+          <button type="button" data-sort="${c.key}">${c.label}</button></th>`,
+      ).join('')}</tr></thead>
+      <tbody>${rows
+        .map(
+          (p, n) => `<tr data-row="${n}">${COLUMNS.map((c) =>
+            c.key === 'name'
+              ? `<th scope="row"><button type="button">${p.name}</button><small>${TYPE[p.type] || p.type}, ${p.location} · ${STATUS[p.status]}</small></th>`
+              : `<td class="col-${c.key}">${c.text ? c.text(p) : p[c.key] || '–'}</td>`,
+          ).join('')}</tr>`,
+        )
+        .join('')}</tbody>
+      <tfoot><tr><th scope="row">${rows.length} project${rows.length === 1 ? '' : 's'}</th><td class="col-type"></td><td class="col-location"></td><td class="col-status"></td>
+        <td class="col-areaSqFt">${sum('areaSqFt') ? formatArea(sum('areaSqFt')) : '–'}</td><td class="col-costCr">${sum('costCr') ? formatCr(sum('costCr')) : '–'}</td></tr></tfoot>
+    </table>
+    <p class="register__note">Area is listed for projects where it is on record.</p>`;
+  }
+
+  table.addEventListener('click', (e) => {
+    const sort = e.target.closest('[data-sort]')?.dataset.sort;
+    if (sort) {
+      const number = COLUMNS.find((c) => c.key === sort).number;
+      update({ key: sort, dir: sort === pick.key ? -pick.dir : number ? -1 : 1 });
+      table.querySelector(`[data-sort="${sort}"]`).focus({ preventScroll: true });
+      return;
+    }
+    const row = e.target.closest('[data-row]');
+    if (row) openLightbox(rows, Number(row.dataset.row));
   });
 
-  function apply(filter, button) {
-    if (filter === active) return;
-    active = filter;
-    buttons.forEach((b) => b.setAttribute('aria-selected', b === button));
-    const state = Flip.getState(tiles);
-    items.forEach((item) => {
-      item.el.style.display = filter.test(item) ? '' : 'none';
+  function update(change, animate = true) {
+    const before = pick.view;
+    Object.assign(pick, change);
+    const press = (b, on) => b.setAttribute('aria-pressed', String(on));
+    statusChips.forEach((b, i) => press(b, !pick.place && FILTERS[i] === pick.status));
+    typeChips.forEach((b, i) => press(b, !pick.place && types[i] === pick.type));
+    viewChips.forEach((b, i) => press(b, views[i] === pick.view));
+    placeChip.hidden = !pick.place;
+    press(placeChip, Boolean(pick.place));
+    if (pick.place) {
+      placeChip.textContent = `${pick.place} ×`;
+      placeChip.setAttribute('aria-label', `${pick.place}, clear this filter`);
+    }
+
+    const list = pick.view === 'list';
+    const none = !visible().some((i) => !list || i.kind === 'project');
+    empty.hidden = !none;
+    if (list && !none) drawTable();
+    table.hidden = !list || none;
+    wall.hidden = list && !none;
+
+    const moving = animate && !list && before === 'grid';
+    const state = moving && Flip.getState(tiles);
+    const cut = trimmed();
+    more.hidden = list || !cut;
+    more.textContent = `Show all ${items.length}`;
+    items.forEach((i, n) => {
+      i.el.style.display = !list && matches(i) && (!cut || n < FIRST) ? '' : 'none';
     });
-    empty.hidden = visible().length > 0;
+    if (!moving) {
+      ScrollTrigger.refresh();
+      return;
+    }
     Flip.from(state, {
       duration: 0.55,
       ease: 'power3.inOut',
@@ -158,6 +257,25 @@ export async function initProjects() {
       onLeave: (els) => gsap.to(els, { opacity: 0, duration: 0.2 }),
       onComplete: () => ScrollTrigger.refresh(),
     });
+  }
+  more.addEventListener('click', () => {
+    short = false;
+    update({});
+    items[FIRST].el.focus({ preventScroll: true });
+  });
+  update({}, false);
+
+  function showPlace(place) {
+    // Coming from the map the wall is off screen, and animating it would interrupt the scroll up to it
+    update({ place }, false);
+    placeChip.focus({ preventScroll: true });
+    // Once the page has settled at its new height
+    requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(document.getElementById('register-bar'))));
+  }
+
+  function open(id, place) {
+    const list = items.filter(atPlace(place));
+    openLightbox(list, list.findIndex((i) => i.id === id));
   }
 
   ScrollTrigger.batch(tiles, {
@@ -173,6 +291,7 @@ export async function initProjects() {
 
   publishStats(data.projects);
   ScrollTrigger.refresh();
+  return { projects: data.projects, open, showPlace };
 }
 
 // The headline figures always follow the data file
@@ -183,6 +302,5 @@ function publishStats(projects) {
   document.getElementById('stat-value').textContent = `₹${Math.floor(value)} Cr+`;
   document.getElementById('stat-area').textContent = `${(building / 100000).toFixed(2)} lakh`;
   document.getElementById('stat-projects').textContent = live.length;
+  document.getElementById('trust-projects').textContent = live.length;
 }
-
-export { STATUS, TYPE };

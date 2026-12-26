@@ -1,0 +1,13 @@
+.explore-open { pointer-events: auto; margin: 12px 8px 0 0; }
+.exploring #stage { z-index: 900; cursor: grab !important; }
+.explore { position: fixed; z-index: 901; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(940px, calc(100vw - 20px)); display: grid; gap: 8px; padding: 12px; border-radius: 20px; background: var(--glass-dark-strong); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-edge-dark); box-shadow: var(--glass-spec-dark); color: var(--paper); font-size: 0.8rem; }
+.explore__row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; }
+.explore button, .explore select { font: inherit; color: var(--paper); background: var(--ink); border: 1px solid rgba(242, 180, 34, 0.5); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.explore label { display: flex; align-items: center; gap: 6px; }
+.explore input { accent-color: var(--gold); }
+.explore input[type="range"] { width: 110px; }
+.pin button { all: unset; cursor: pointer; pointer-events: auto; }
+.pin button:focus-visible, .hud__act:focus-visible { outline: 2px solid var(--gold); }
+.hud__act { cursor: pointer; }
+.spec { position: fixed; z-index: 50; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(340px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 18px; background: var(--ink); border: 1px solid var(--gold); color: var(--paper); }
+.spec button { margin-top: 10px; color: var(--gold); background: none; border: 0; padding: 0; cursor: pointer; }

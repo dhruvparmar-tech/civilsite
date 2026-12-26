@@ -1,0 +1,72 @@
+/* Service pages. Shares the colours, type and glass of main.css. */
+html { scroll-behavior: smooth; }
+body { overflow-x: clip; }
+.pg { max-width: 1240px; margin: 0 auto; }
+.pg-top { padding: calc(var(--nav-h) + clamp(56px, 8vw, 104px)) var(--gutter) clamp(56px, 7vw, 96px); background: radial-gradient(ellipse at 80% 0%, #2a2213 0%, var(--ink) 58%); }
+.pg-crumb { display: flex; align-items: center; gap: 16px; margin-bottom: 26px; }
+.pg-crumb .btn { min-height: 44px; padding: 8px 20px 8px 16px; }
+.pg-crumb svg { rotate: 180deg; }
+.pg-end .pg-actions { margin-top: 0; }
+.pg-end .btn--ink { display: inline-flex; margin: 0; }
+.pg-top__grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.pg h1 { font-family: var(--display); font-size: clamp(2.9rem, 1.6rem + 5vw, 6.2rem); font-weight: 800; line-height: 0.93; text-transform: uppercase; }
+.pg h1 em { display: block; font-style: normal; color: var(--gold); }
+.pg-intro { display: grid; gap: 14px; max-width: 58ch; margin-top: 24px; color: #d6d2c8; }
+.pg-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.pg-photo { overflow: hidden; border: 1px solid var(--glass-edge-dark); border-radius: 24px; }
+.pg-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.pg-band > section { padding: clamp(56px, 7vw, 104px) 0; }
+.pg-band { padding: 0 var(--gutter); }
+.pg-band--paper { background: var(--paper); color: var(--on-paper); }
+.pg-band--dark { background: var(--ink-2); }
+.pg h2 { max-width: 22ch; margin-bottom: clamp(24px, 3vw, 44px); font-family: var(--display); font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.8rem); font-weight: 800; line-height: 1; text-transform: uppercase; }
+.pg-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 30px clamp(28px, 4vw, 64px); margin: 0; }
+.pg-points dt { padding-top: 14px; border-top: 2px solid var(--gold); font-size: 1.2rem; font-weight: 700; }
+.pg-points dd { margin: 6px 0 0; color: var(--on-paper-2); }
+.pg-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: clamp(28px, 5vw, 72px); }
+.pg-list { margin: 0; padding: 0; list-style: none; }
+.pg-list li { display: flex; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--rule-dark); font-weight: 600; }
+.pg-list li::before { content: '✓'; color: var(--gold); }
+.pg-table { width: 100%; border-collapse: collapse; }
+.pg-table th, .pg-table td { padding: 13px 14px 13px 0; border-bottom: 1px solid var(--rule-paper); text-align: left; font-weight: 400; }
+.pg-table thead th { color: var(--on-paper-2); font-size: 0.9rem; font-weight: 600; }
+.pg-table tbody th { font-weight: 700; }
+.pg-table td:last-child, .pg-table th:last-child { padding-right: 0; text-align: right; white-space: nowrap; }
+.pg-more { margin-top: 22px; }
+.pg-more a { color: inherit; font-weight: 700; }
+.pg-faq details { border-bottom: 1px solid var(--rule-dark); }
+.pg-faq summary { padding: 18px 0; font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+.pg-faq summary::marker { color: var(--gold); }
+.pg-faq details p { max-width: 68ch; padding: 0 0 20px; color: #cfcbc1; }
+.pg-end { display: grid; gap: 22px; justify-items: start; }
+.pg-end h2 { margin: 0; }
+.pg-related { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.pg-related a { padding: 9px 18px; border: 1px solid rgba(20, 20, 22, 0.3); border-radius: 999px; color: var(--on-paper); font-weight: 600; text-decoration: none; }
+.pg-related a:hover { background: var(--ink); color: var(--gold); }
+.pg .btn--ghost { color: var(--on-dark); }
+@media (max-width: 860px) {
+  .pg-top__grid, .pg-split { grid-template-columns: 1fr; }
+  .pg-table .pg-hide { display: none; }
+}
+
+/* One more link than the main site's menu, so it sits a little closer on small laptops */
+.nav__links a, .nav__call { white-space: nowrap; }
+@media (max-width: 1400px) { .nav__links { gap: 2px; } .nav__links a { padding: 8px 10px; } }
+
+/* Phone menu: the main site's button and full-screen sheet, opened by a plain <details> so the
+   pages still need no JavaScript. It sits beside the header because the header's blur would
+   otherwise trap the sheet inside the bar. */
+.pg-menu { display: none; }
+@media (max-width: 1280px) {
+  .pg-menu { display: block; }
+  .pg-menu .nav__toggle { position: fixed; z-index: 51; top: calc(12px + (var(--nav-h) - 44px) / 2); right: calc(clamp(12px, 2.4vw, 32px) + clamp(16px, 2.4vw, 28px)); list-style: none; }
+  .pg-menu .nav__toggle::-webkit-details-marker { display: none; }
+  .pg-menu[open] .nav__toggle span { top: 21px; }
+  .pg-menu[open] .nav__toggle span:first-child { transform: rotate(45deg); }
+  .pg-menu[open] .nav__toggle span:last-child { transform: rotate(-45deg); }
+  .on-paper .pg-menu:not([open]) .nav__toggle { background: rgba(20, 20, 22, 0.06); border-color: rgba(20, 20, 22, 0.18); }
+  .on-paper .pg-menu:not([open]) .nav__toggle span { background: var(--on-paper); }
+  .nav__call { margin-right: 56px; }
+  html:has(.pg-menu[open]) { overflow: hidden; }
+  body:has(.pg-menu[open]) .dock { translate: 0 130%; visibility: hidden; }
+}

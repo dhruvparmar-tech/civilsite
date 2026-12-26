@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { COLORS, TL } from './config.js';
 import {
-  columnsOf, endG, frameG, frameW, GRID, LAST, MEZZ, P, RIDGE_D, roofH, S, startG,
+  columnsOf, endG, farD, frameG, frameW, GRID, LAST, MEZZ, P, RIDGE_D, roofH, S, SKEW, startG,
 } from './plan.js';
 import { mezzanineMembers, MONITOR, monitorH, purlinMembers, wallMembers } from './structure.js';
 import {
@@ -63,6 +63,13 @@ export function createSteel(crane) {
   GRID.forEach((_, i) => {
     columnsOf(i).forEach((d) => {
       const p = P(frameG(i, d), d, 0);
+      // Columns on a wall line stand just inside it, so they never show through the cladding
+      const inset = 0.2;
+      if (d === 0) p.x -= inset;
+      if (d === frameW(i)) p.x += inset;
+      if (i === 0) p.z -= inset;
+      if (i === LAST || (i === 4 && d >= 45.13)) p.z += inset;
+      if (i === LAST - 1 && d === frameW(i)) p.z += 0.4; // this frame ends on the angled wall
       stations.push({ x: p.x, z: p.z, h: (roofH(d) - 0.35) * S });
     });
   });
@@ -111,7 +118,8 @@ export function createSteel(crane) {
   const strips = [];
   MEZZ.forEach((m) => {
     for (let g = m.g0 + 0.75; g < m.g1; g += 1.5) {
-      const d1 = Math.min(m.d1, g <= GRID[4] ? m.d1 : 45.13 + 0.3125 * (g - GRID[4]), (GRID[LAST] - g) * 9.75);
+      // Measured at the strip's tighter edge, so its corners stay inside the angled walls
+      const d1 = Math.min(m.d1, g <= GRID[4] ? m.d1 : farD(g - 0.75) - 0.2, (GRID[LAST] - g - 0.75) / SKEW - 1);
       if (d1 - m.d0 > 1 && g >= startG(m.d0)) strips.push({ g, d0: m.d0, d1, h: m.h });
     }
   });

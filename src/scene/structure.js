@@ -34,7 +34,15 @@ export function wallMembers() {
   const add = member(out);
   const sides = OUTLINE.map((a, i) => [a, OUTLINE[(i + 1) % OUTLINE.length]]);
   sides.forEach(([[g0, d0], [g1, d1]]) => {
-    [3.5, 5.6, 7.4, 9.1, 10.1, 11.7].forEach((h) => add(P(g0, d0, h), P(g1, d1, h), 0.15, 0.2));
+    [3.5, 5.6, 7.4, 9.1, 10.1, 11.7].forEach((h) => {
+      // The eave drops as the building widens, so high rails stop where they meet the roof
+      const reach = (RIDGE_H - h - 0.3) * 10;
+      const cut = (d) => Math.min(RIDGE_D + reach, Math.max(RIDGE_D - reach, d));
+      const along = (d) => P(d1 === d0 ? g0 : g0 + ((g1 - g0) * (d - d0)) / (d1 - d0), d, h);
+      if (d0 === d1) {
+        if (Math.abs(d0 - RIDGE_D) <= reach) add(P(g0, d0, h), P(g1, d1, h), 0.15, 0.2);
+      } else if (cut(d0) !== cut(d1)) add(along(cut(d0)), along(cut(d1)), 0.15, 0.2);
+    });
     add(P(g0, d0, roofH(d0)), P(g1, d1, roofH(d1)), 0.2, 0.3);
   });
   // Gable wind posts

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { COLORS, TL } from './config.js';
 import {
-  DOOR_FRONT, DOOR_GABLE, DOOR_REAR, endG, farD, GRID, LENGTH, OUTLINE, P, RIDGE_D, roofH, S, startG,
+  DOOR_FRONT, DOOR_GABLE, DOOR_REAR, endG, farD, GRID, LENGTH, OUTLINE, P, RIDGE_D, roofH, S, SKEW,
 } from './plan.js';
 import { MONITOR, monitorH } from './structure.js';
 import { box, InstanceAnim, instanced, merge, outCubic, random, seg, smooth, staggered } from './util.js';
@@ -75,10 +75,17 @@ export function createEnvelope(renderer, tier) {
     return { mesh, anim };
   };
 
+  // The far end wall is angled: roof strips run past it and are cut along its line (0.4 m overhang)
+  const endCut = new THREE.Plane().setFromNormalAndCoplanarPoint(
+    new THREE.Vector3(SKEW, 0, 1).normalize(),
+    P(LENGTH + 0.4, 0, 0),
+  );
+  const cut = { clippingPlanes: [endCut], clipShadows: true };
+
   // Roof sheets and insulation in 1 m strips on both slopes
   const sheets = [];
-  for (let g = 0.5; g < LENGTH; g += 1) {
-    const slant = (LENGTH - g) * 9.75;
+  for (let g = 0.5; g < LENGTH + 1; g += 1) {
+    const slant = (LENGTH - g + 1) / SKEW;
     const near = [-0.5, Math.min(RIDGE_D - MONITOR.half, slant)];
     const from = g < GRID[4] ? 57.9 : farD(g) + 0.4;
     const far = [RIDGE_D + MONITOR.half, Math.min(from, slant)];
@@ -87,15 +94,15 @@ export function createEnvelope(renderer, tier) {
     });
   }
   sheets.sort((a, b) => a.order - b.order);
-  const sheetSet = set(sheets, std(0xffffff, 0.45, 0.4), (s, k) => {
+  const sheetSet = set(sheets, std(0xffffff, 0.45, 0.4, cut), (s, k) => {
     roofPanel(dummy, s.g, s.d0, s.d1, 0.78 + (1 - k) * 8, 1.02);
     dummy.scale.y = 0.05;
   });
-  const ribSet = set(sheets, std(0xc3ccd4, 0.45, 0.4), (s, k) => {
+  const ribSet = set(sheets, std(0xc3ccd4, 0.45, 0.4, cut), (s, k) => {
     roofPanel(dummy, s.g, s.d0, s.d1, 0.86 + (1 - k) * 8, 0.12);
     dummy.scale.y = 0.05;
   }, 0.12, false);
-  const liner = set(sheets, std(0xc2ccd6, 0.5, 0.35, { emissive: 0x41464d }), (s, k) => {
+  const liner = set(sheets, std(0xc2ccd6, 0.5, 0.35, { emissive: 0x41464d, ...cut }), (s, k) => {
     roofPanel(dummy, s.g, s.d0, s.d1, 0.68 + (1 - k) * 8, 0.94);
     dummy.scale.y = 0.02;
   }, 0.12, false);
@@ -130,11 +137,9 @@ export function createEnvelope(renderer, tier) {
     const b = P(g1, d1, 0);
     const n = Math.max(1, Math.round(a.distanceTo(b) / (2 * S)));
     const w = a.distanceTo(b) / n;
+    // The outline is walked one way round, so this normal always points out of the building
     const nx = -(b.z - a.z) / a.distanceTo(b);
     const nz = (b.x - a.x) / a.distanceTo(b);
-    const out = a.clone().add(b).multiplyScalar(0.5);
-    const flip = out.x * nx + out.z * nz > 0 || e === 2 ? 1 : -1;
-    const sign = e === 0 || e === 5 || e === 1 ? (e === 0 ? Math.sign(nx) || 1 : e === 1 ? -Math.sign(nz) || 1 : Math.sign(nz) || 1) : flip;
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) / n;
       const p = a.clone().lerp(b, t);
@@ -144,7 +149,7 @@ export function createEnvelope(renderer, tier) {
         (e === 0 && DOOR_FRONT.some((q) => Math.abs(q - g) < 2.4)) ||
         (e === 5 && DOOR_GABLE.some((q) => Math.abs(q - d) < 2.4)) ||
         (e === 2 && DOOR_REAR.some((q) => Math.abs(q - g) < 2.4));
-      strips.push({ x: p.x, z: p.z, w, g, d, e, door, top: roofH(d) + 0.6, nx: nx * sign, nz: nz * sign });
+      strips.push({ x: p.x, z: p.z, w, g, d, e, door, top: roofH(d) + 0.6, nx, nz });
     }
   });
 

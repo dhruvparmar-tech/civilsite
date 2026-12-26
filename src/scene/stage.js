@@ -199,13 +199,16 @@ export function createStage(canvas, { tier = 'high' } = {}) {
     last = now;
     const dt = ms / 1000;
     time += dt;
-    if (beforeFrame) beforeFrame(dt);
+    if (controls) {
+      if (!touring) controls.update();
+    }
+    else if (beforeFrame) beforeFrame(dt);
 
     pointer.sx += (pointer.x - pointer.sx) * (1 - Math.exp(-dt * 3));
     pointer.sy += (pointer.y - pointer.sy) * (1 - Math.exp(-dt * 3));
 
     const p = Math.max(0, progress);
-    sampleCamera(p, time);
+    if (!controls) sampleCamera(p, time);
     atmosphere.tick(time, camera);
     site.tick(time, dt);
 
@@ -221,6 +224,88 @@ export function createStage(canvas, { tier = 'high' } = {}) {
     watchFrameRate(ms);
   }
 
+  // Free-explore mode: the scroll story pauses and the visitor drives the camera
+  let controls = null;
+  let touring = false; // the guided tour places the camera itself
+  async function explore() {
+    const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+    const saved = { progress, dpr };
+    setProgress(1);
+    camera.clearViewOffset();
+    camera.near = 0.5;
+    camera.fov = 42;
+    camera.updateProjectionMatrix();
+    controls = new OrbitControls(camera, canvas);
+    Object.assign(controls, { enableDamping: true, maxPolarAngle: 1.53, minDistance: 3, maxDistance: 450 });
+
+    const plane = new THREE.Plane();
+    let daylight = 0.3;
+    let stress = false;
+    const originals = new Map();
+    [steel.group, envelope.group].forEach((group) => group.traverse((o) => {
+      [o.material].flat().forEach((m) => m && originals.set(m, m.clippingPlanes));
+    }));
+    const unslice = () => originals.forEach((planes, m) => (m.clippingPlanes = planes));
+
+    return {
+      // lift moves the picture up by a share of the screen, clear of a caption below it
+      fly(from, to, lift = 0) {
+        touring = true;
+        controls.enabled = false;
+        camera.position.set(...from);
+        camera.lookAt(...to);
+        if (lift) camera.setViewOffset(width, height, 0, lift * height, width, height);
+        else camera.clearViewOffset();
+      },
+      view(from, to) {
+        // Tall phone screens need the outside views pulled further back
+        const pull = aspect < 1 && Math.abs(from[0]) > 40 ? 1.8 : 1;
+        controls.target.set(...to);
+        camera.position.set(...from).sub(controls.target).multiplyScalar(pull).add(controls.target);
+      },
+      light(v) {
+        daylight = v;
+        // Evening glow only in the evening: by day it turns sun on the roof into a white flare
+        if (bloom) bloom.strength = lerp(0.05, 0.34, smooth(clamp((v - 0.4) / 0.6)));
+        if (!stress) atmosphere.update(lerp(0.9, 1, v));
+        renderer.shadowMap.needsUpdate = true;
+      },
+      layers(xray, fea) {
+        envelope.group.visible = !xray && !fea;
+        steel.group.visible = !fea;
+        stress = fea;
+        const at = fea ? 0.375 : 1;
+        blueprint.update(at);
+        ground.update(at);
+        atmosphere.update(fea ? at : lerp(0.9, 1, daylight));
+        site.group.visible = !fea;
+        // Site cabins and containers have left by handover, so they must not come back here
+        props.update(1);
+        renderer.shadowMap.needsUpdate = true;
+      },
+      slice(axis, t) {
+        unslice();
+        if (!axis) return;
+        plane.normal.set(0, 0, 0)[axis] = -1;
+        plane.constant = axis === 'z' ? lerp(-76, 76, t) : lerp(0.3, 17, t);
+        originals.forEach((planes, m) => (m.clippingPlanes = [...(planes || []), plane]));
+      },
+      exit() {
+        unslice();
+        controls.dispose();
+        controls = null;
+        touring = false;
+        envelope.group.visible = steel.group.visible = site.group.visible = props.mesh.visible = true;
+        camera.near = 2;
+        dpr = saved.dpr;
+        renderer.setPixelRatio(dpr);
+        resize();
+        progress = -1;
+        setProgress(saved.progress);
+      },
+    };
+  }
+
   function loop(now) {
     if (!running) return;
     raf = requestAnimationFrame(loop);
@@ -234,6 +319,7 @@ export function createStage(canvas, { tier = 'high' } = {}) {
 
   return {
     setProgress,
+    explore,
     setPointer(x, y) {
       pointer.x = x;
       pointer.y = y;

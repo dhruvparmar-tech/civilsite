@@ -3,6 +3,24 @@ import { CHAPTERS } from '../scene/config.js';
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const seg = (p, a, b) => clamp((p - a) / (b - a));
 
+const SPECS = {
+  'Total station': 'Survey instrument used to set out the boundary and levels before design starts.',
+  'Tower crane': 'Lifts the columns, trusses and purlins into place during erection.',
+  'Mezzanine floor · +7.6 m': 'Upper storage floor 7.6 m above ground, beyond the ridge line.',
+  'Loading docks': 'Roller shutter doors, 4.5 m wide and high, for truck loading.',
+};
+
+function showSpec(title) {
+  document.querySelector('.spec')?.remove();
+  const card = document.createElement('div');
+  card.className = 'spec';
+  card.setAttribute('role', 'dialog');
+  card.innerHTML = `<strong>${title}</strong><p>${SPECS[title]}</p><button type="button">Close</button>`;
+  card.querySelector('button').onclick = () => card.remove();
+  document.body.append(card);
+  window.addEventListener('scroll', () => card.remove(), { once: true, passive: true });
+}
+
 const STAGES = {
   hero: 'Concept',
   survey: 'Survey',
@@ -53,7 +71,9 @@ export function initStory(stage, { section, closing }) {
   const pins = PINS.map((pin) => {
     const el = document.createElement('div');
     el.className = 'pin';
-    el.innerHTML = `<span>${pin.text}</span>`;
+    el.innerHTML = SPECS[pin.text] ? `<button type="button"><span>${pin.text} +</span></button>` : `<span>${pin.text}</span>`;
+    el.querySelector('button')?.addEventListener('click', () => showSpec(pin.text));
+    el.style.visibility = 'hidden';
     pinLayer.append(el);
     return { ...pin, el, vec: { x: pin.pos[0], y: pin.pos[1], z: pin.pos[2] }, on: false };
   });
@@ -97,6 +117,7 @@ export function initStory(stage, { section, closing }) {
     skip.style.opacity = hudAlpha;
     skip.style.pointerEvents = hudAlpha > 0.5 ? 'auto' : 'none';
     note.style.opacity = hudAlpha;
+    hud.style.pointerEvents = hudAlpha > 0.5 ? 'auto' : 'none';
 
     const fills = [seg(p, 0.05, 0.3), seg(p, 0.3, 0.53), seg(p, 0.53, 1)];
     acts.forEach((a, i) => {
@@ -118,10 +139,12 @@ export function initStory(stage, { section, closing }) {
         if (pin.on) {
           pin.on = false;
           pin.el.style.opacity = 0;
+          pin.el.style.visibility = 'hidden';
         }
         return;
       }
       pin.on = true;
+      pin.el.style.visibility = 'visible';
       const s = project(pin.vec);
       pin.el.style.opacity = s.behind ? 0 : alpha;
       pin.el.style.transform = `translate3d(${s.x}px, ${s.y}px, 0) translateY(-50%)`;
